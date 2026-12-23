@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, CL = window.Cloud, SC = window.Schedule;
+  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, SC = window.Schedule;
   var KEY = 'lintasan.v1';
   var $ = function (id) { return document.getElementById(id); };
   var TODAY = S.dayKey(new Date());
@@ -40,67 +40,18 @@
     } catch (e) {
       saveOk = false; // storage diblokir: tetap jalan di memori
     }
-    if (CL && CL.user() && !state.sample) schedulePush();
     renderSaveState();
-    if (msg) toast(saveOk || (CL && CL.user()) ? msg : 'Browser ini memblokir penyimpanan. Gunakan Ekspor JSON agar data tidak hilang.');
+    if (msg) toast(saveOk ? msg : 'Browser ini memblokir penyimpanan. Gunakan Ekspor JSON agar data tidak hilang.');
   }
-
-  // ---------- Sinkron akun (cloud) ----------
-  var cloudStatus = 'off'; // off | saving | synced | pending
-  var cloudAt = null;
-  var pushTimer = null;
-
-  function schedulePush() {
-    cloudStatus = 'saving';
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(pushNow, 1200);
-  }
-
-  async function pushNow() {
-    if (!CL || !CL.user()) return;
-    try {
-      await CL.push(state);
-      cloudStatus = 'synced'; cloudAt = new Date();
-    } catch (e) {
-      cloudStatus = 'pending'; // dicoba lagi saat online / simpan berikutnya
-    }
-    renderSaveState();
-    renderAccount();
-  }
-
-  /** Ambil data akun, gabungkan dengan perangkat ini, lalu simpan ke keduanya. */
-  async function pullAndMerge() {
-    var remote = await CL.pull();
-    var m = CL.merge(state, remote);
-    state = m.state;
-    if (!state.readiness) state.readiness = {};
-    if (!state.logs) state.logs = [];
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ }
-    // data contoh tidak pernah diunggah ke akun
-    if ((!remote || m.source !== 'remote') && !state.sample) await pushNow();
-    else { cloudStatus = 'synced'; cloudAt = new Date(); }
-    return m;
-  }
-
-  function hhmm(t) { return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
 
   function renderSaveState() {
     var el = $('save-state');
     if (!el) return;
-    var btn = $('account-btn');
-    var u = CL && CL.user();
-    if (btn) btn.textContent = u ? (u.email || 'Akun').split('@')[0] : 'Masuk';
-    el.dataset.state = u ? cloudStatus : (state.sample ? 'sample' : 'local');
-    if (state.sample) { el.textContent = u ? 'Akun belum berisi data. Isi profil untuk mulai.' : 'Data contoh, belum disimpan'; return; }
-    if (u) {
-      el.textContent = cloudStatus === 'saving' ? 'Menyimpan ke akun…'
-        : cloudStatus === 'pending' ? 'Tersimpan di perangkat; sinkron ke akun tertunda (offline). Dicoba lagi otomatis.'
-        : 'Tersinkron ke akun' + (cloudAt ? ' · ' + hhmm(cloudAt) : '');
-      return;
-    }
+    el.dataset.state = state.sample ? 'sample' : 'local';
+    if (state.sample) { el.textContent = 'Data contoh, belum disimpan'; return; }
     if (!saveOk) { el.textContent = 'Tidak tersimpan: penyimpanan browser diblokir'; return; }
     var t = state.savedAt ? new Date(state.savedAt) : null;
-    el.textContent = t ? 'Tersimpan otomatis · ' + t.getDate() + ' ' + MONTHS[t.getMonth()] + ', ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : 'Tersimpan otomatis di perangkat ini';
+    el.textContent = t ? 'Tersimpan di browser ini · ' + t.getDate() + ' ' + MONTHS[t.getMonth()] + ', ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : 'Tersimpan otomatis di browser ini';
   }
 
   var toastTimer;
@@ -161,7 +112,7 @@
   function emptyState() { return { profile: null, plan: null, logs: [], readiness: {}, sample: false, ignoredExt: [], deletedLogIds: [] }; }
 
   // ---------- Navigasi ----------
-  var VIEWS = ['today', 'schedule', 'coach', 'plan', 'log', 'profile', 'library', 'account'];
+  var VIEWS = ['today', 'plan', 'log', 'profile', 'library'];
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'today';
     VIEWS.forEach(function (v) {
@@ -169,9 +120,7 @@
       var t = $('tab-' + v);
       if (t) t.setAttribute('aria-selected', v === view ? 'true' : 'false');
     });
-    // jangan hapus token dari tautan email (konfirmasi / reset password) sebelum diproses
-    var authHash = /access_token=|error_description=|type=recovery/.test(location.hash);
-    if (!authHash) { try { history.replaceState(null, '', '#' + view); } catch (e) { /* abaikan */ } }
+    try { history.replaceState(null, '', '#' + view); } catch (e) { /* abaikan */ }
     window.scrollTo(0, 0);
   }
 
@@ -247,11 +196,22 @@
       elsewhere: 'Sudah dilakukan ' + (d.doneOn ? DAYS_LONG[new Date(d.doneOn + 'T12:00:00').getDay()] : '') + '.',
       extra: 'Lari di luar jadwal.'
     }[d.status] || '';
-    var html = '<div class="detail"><div class="row"><b>' + esc(d.title) + '</b>' +
-      (d.zone ? '<span class="pill grey">' + esc(d.zone) + '</span>' : '') +
+    var isToday = d.date === TODAY;
+    var min = d.type !== 'R' && SC ? SC.estimateMinutes(d, profileVdot(state.profile) ? S.trainingPaces(profileVdot(state.profile)) : null) : 0;
+    var html = '<div class="detail ' + esc(d.type) + '">' +
+      '<p class="label">' + (d.date ? fmtDate(d.date, true) : '') + (isToday ? ' · <span class="today-tag">Hari ini</span>' : '') + '</p>' +
+      '<div class="detail-title"><b>' + esc(d.title) + '</b>' + (d.km ? '<span class="mono">' + num(d.km) + ' km' + (min ? ' · ±' + SC.fmtDuration(min) : '') + '</span>' : '') + '</div>' +
+      '<div class="row">' + (d.zone ? '<span class="pill grey">' + esc(d.zone) + '</span>' : '') +
       (d.rpe && d.status !== 'extra' ? '<span class="pill grey">RPE ' + esc(d.rpe) + '</span>' : '') + '</div>' +
       (status ? '<p class="small"><b>' + esc(status) + '</b></p>' : '') +
       '<p>' + esc(d.desc) + '</p>';
+    var r = isToday ? state.readiness[TODAY] : null;
+    if (r && d.type !== 'R' && d.status !== 'done' && d.status !== 'extra') {
+      var adj = C.adjustSession(d, C.readiness(r));
+      if (adj) html += '<p class="advice">' + (adj.adjusted ? '<b>Disesuaikan: ' + esc(adj.adjusted.title) + ' · ' + num(adj.adjusted.km) + ' km.</b> ' : '') + esc(adj.advice) + '</p>';
+    } else if (isToday && d.type !== 'R' && !r && d.status !== 'done') {
+      html += '<p class="hint">Isi <a href="#" data-openready>cek kesiapan pagi</a> agar sesi disesuaikan dengan kondisi Anda.</p>';
+    }
     if (done.length) html += '<p class="small muted">Tercatat: ' + done.map(function (l) { return num(l.km) + ' km, ' + Math.round(l.minutes) + ' mnt, RPE ' + l.rpe; }).join(' · ') + '</p>';
     else if (d.type !== 'R' && d.date && d.date <= TODAY && d.status !== 'elsewhere' && d.status !== 'rescheduled') html += '<div><button type="button" class="btn sm" data-logfrom="' + esc(d.date) + '">Catat sesi ini</button></div>';
     return html + '</div>';
@@ -269,6 +229,8 @@
     detailEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-logfrom]');
       if (b) prefillLog(b.dataset.logfrom);
+      var o = e.target.closest('[data-openready]');
+      if (o) { e.preventDefault(); var f = $('ready-fold'); f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
   }
 
@@ -402,37 +364,8 @@
 
   // ---------- HARI INI ----------
   function renderToday() {
-    $('today-date').textContent = fmtDate(TODAY, true);
-    var hit = viewDay(TODAY);
-    var card = $('session-card');
     var r = state.readiness[TODAY];
     var ready = r ? C.readiness(r) : null;
-
-    if (!state.plan) {
-      card.innerHTML = '<p class="label">Belum ada rencana</p><div class="session-title">Susun rencana</div>' +
-        '<p class="session-desc">Pilih target lomba dan tanggalnya. Coach akan menyusun periodisasi lengkap dan menampilkan sesi harian di sini.</p>' +
-        '<div><button class="btn ghost" style="background:var(--track-ink);color:var(--track)" type="button" data-go="plan">Buat rencana</button></div>';
-      $('today-week').textContent = '';
-    } else if (!hit) {
-      var first = state.plan.weeks[0].days[0].date;
-      card.innerHTML = '<p class="label">Di luar rencana</p><div class="session-title">' + (TODAY < first ? 'Rencana belum mulai' : 'Rencana selesai') + '</div>' +
-        '<p class="session-desc">' + (TODAY < first ? 'Minggu pertama mulai ' + fmtDate(first, true) + '. Sampai saat itu, lari easy 3–4×/minggu.' : 'Selamat! Ambil 1–2 minggu pemulihan dengan lari santai sebelum blok berikutnya.') + '</p>';
-      $('today-week').textContent = '';
-    } else {
-      var w = hit.week, d = hit.day;
-      var isDone = d.status === 'done' || d.status === 'extra';
-      var adj = ready && !isDone ? C.adjustSession(d, ready) : null;
-      $('today-week').textContent = 'Minggu ' + w.index + ' dari ' + state.plan.weeks.length + ' · fase ' + PHASE_LABEL[w.phase] + (w.cutback ? ' (minggu ringan)' : '');
-      card.innerHTML = '<div class="row"><span class="pill">' + esc(TYPE_LABEL[d.type] || d.type) + '</span>' +
-        (d.zone ? '<span class="label">' + esc(d.zone) + (d.rpe ? ' · RPE ' + esc(d.rpe) : '') + '</span>' : '') + '</div>' +
-        '<div class="session-title">' + esc(adj && adj.adjusted ? adj.adjusted.title : d.title) + '</div>' +
-        '<div class="session-km">' + (d.km ? num(adj && adj.adjusted ? adj.adjusted.km : d.km) + ' km' : 'Tanpa lari') + '</div>' +
-        '<p class="session-desc">' + esc(d.desc) + '</p>' +
-        (isDone ? '<p class="advice">Sudah tercatat: ' + num(d.log.km) + ' km, ' + Math.round(d.log.minutes) + ' mnt, RPE ' + d.log.rpe + '. Pulihkan dengan baik.</p>'
-          : d.movedFrom ? '<p class="advice">Dipindah ke hari ini dari ' + DAYS_LONG[new Date(d.movedFrom + 'T12:00:00').getDay()] + ' mengikuti log Anda.</p>' + (adj ? '<p class="advice">' + esc(adj.advice) + '</p>' : '')
-          : adj ? '<p class="advice">' + esc(adj.advice) + '</p>' : '<p class="small" style="opacity:.85">Isi cek kesiapan untuk penyesuaian otomatis.</p>') +
-        (CL && CL.enabled() ? '<div class="ask-coach"><button type="button" class="btn ghost sm" style="background:var(--track-ink);color:var(--track)" data-askcoach="' + esc('Bagaimana sebaiknya saya menjalankan sesi hari ini (' + d.title + ')?') + '">Tanya Coach AI tentang sesi ini</button></div>' : '');
-    }
 
     // readiness hasil
     var res = $('ready-result');
@@ -447,8 +380,6 @@
     }
 
     renderReview();
-    renderAnalysis();
-    renderThisWeek();
   }
 
   function fillReadyForm(r) {
@@ -486,23 +417,6 @@
     $('insights').innerHTML = a.insights.map(function (i) {
       return '<li class="insight ' + i.level + '"><b>' + esc(i.title) + '</b><span>' + esc(i.text) + '</span></li>';
     }).join('');
-  }
-
-  function renderThisWeek() {
-    var panel = $('this-week-panel');
-    var hit = viewDay(TODAY);
-    if (!hit) { panel.hidden = true; return; }
-    panel.hidden = false;
-    var w = hit.week, wi = hit.wi;
-    var comp = C.compliance(state.plan, state.logs, new Date());
-    $('this-week-meta').textContent = (comp ? num(comp.doneKm) + ' / ' + num(comp.plannedKm) + ' km' : '') + ' · ' + w.hardPct + '% volume intensitas tinggi';
-    $('this-week').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi }); }).join('');
-    $('copy-week').onclick = function () { copyWeek(w); };
-    $('this-week-detail').innerHTML = dayDetail(hit.day);
-    var notes = w.notes || [];
-    $('this-week-notes').innerHTML = notes.length
-      ? '<p class="label">Jadwal disesuaikan dengan log Anda</p><ul class="insights">' + notes.map(function (n) { return '<li class="insight info">' + esc(n) + '</li>'; }).join('') + '</ul>'
-      : '';
   }
 
   // ---------- JADWAL MINGGUAN ----------
@@ -545,23 +459,27 @@
     $('sch-now').disabled = wi === defaultSchedWi();
 
     var sm = SC.summarize(w, paces);
+    var comp = wi === cur ? C.compliance(state.plan, state.logs, new Date()) : null;
     $('sch-tiles').innerHTML = [
-      ['Target', num(w.totalKm) + ' km', w.days[0].date <= TODAY ? 'disesuaikan dengan log' : 'rencana'],
-      ['Sesi lari', String(sm.runs), sm.quality + ' sesi kualitas'],
-      ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–', 'sesi terpanjang'],
-      ['Waktu lari', '±' + SC.fmtDuration(sm.minutes), paces ? 'dari pace VDOT Anda' : 'perkiraan tanpa VDOT'],
-      ['Intensitas tinggi', w.hardPct + '%', state.plan.opts.style === 'kenya' ? 'gaya Kenya: ≤ 25% volume' : 'target ≤ 20% volume']
-    ].map(function (t) { return '<div class="tile"><span class="label">' + t[0] + '</span><b>' + t[1] + '</b><span class="small">' + t[2] + '</span></div>'; }).join('');
-
+      [comp ? 'Selesai' : 'Target', comp ? num(comp.doneKm) + ' / ' + num(comp.plannedKm) + ' km' : num(w.totalKm) + ' km'],
+      ['Sesi lari', sm.runs + (sm.quality ? ' · ' + sm.quality + ' kunci' : '')],
+      ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–'],
+      ['Waktu lari', '±' + SC.fmtDuration(sm.minutes)],
+      ['Intensitas', w.hardPct + '%' + (state.plan.opts.style === 'kenya' ? ' (≤25%)' : ' (≤20%)')]
+    ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('');
     $('sch-grid').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi, rich: true, paces: paces }); }).join('');
     var pick = w.days.find(function (d) { return d.date === TODAY; }) || w.days.find(function (d) { return d.type !== 'R' && (!d.status || d.status === 'pending'); }) || w.days[0];
     var btn = $('sch-grid').querySelector('[data-dow="' + pick.dow + '"]');
     if (btn) btn.setAttribute('aria-pressed', 'true');
     $('sch-detail').innerHTML = dayDetail(pick);
     var notes = w.notes || [];
-    $('sch-notes').innerHTML = notes.length
-      ? '<p class="label">Jadwal disesuaikan dengan log Anda</p><ul class="insights">' + notes.map(function (x) { return '<li class="insight info">' + esc(x) + '</li>'; }).join('') + '</ul>'
+    var first = state.plan.weeks[0].days[0].date;
+    var pre = TODAY < first
+      ? '<div class="pre-start"><b>Program dimulai ' + fmtDate(first, true) + '.</b> Sampai saat itu jaga base: lari easy 3–5×/minggu dan long run santai, tanpa sesi keras berturut-turut.</div>'
       : '';
+    $('sch-notes').innerHTML = pre + (notes.length
+      ? '<p class="label">Jadwal disesuaikan dengan log Anda</p><ul class="insights">' + notes.map(function (x) { return '<li class="insight info">' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '');
     $('sch-time').value = schedTime();
     $('sch-fallback').hidden = true;
   }
@@ -860,121 +778,6 @@
     return !!runWeeklyReview(false);
   }
 
-  // ---------- AKUN ----------
-  var accountMode = 'signin'; // signin | signup | reset | recovery
-  var accountMsg = null;
-
-  function renderAccount() {
-    var box = $('account-box');
-    if (!box) return;
-    var note = accountMsg ? '<p class="small ' + (accountMsg.err ? 'err' : 'ok') + '" role="status">' + esc(accountMsg.text) + '</p>' : '';
-    if (!CL || !CL.enabled()) {
-      box.innerHTML = '<p>Fitur akun belum diaktifkan di situs ini. Data Anda tetap tersimpan otomatis di browser ini.</p>' +
-        '<p class="small muted">Pemilik situs: buat proyek Supabase gratis, jalankan <code>supabase/schema.sql</code>, lalu isi URL &amp; anon key di <code>js/config.js</code>. Langkah lengkap ada di README.</p>';
-      return;
-    }
-    var u = CL.user();
-    if (accountMode === 'recovery' && u) {
-      box.innerHTML = '<h3>Buat password baru</h3><form id="acc-newpass" class="acc-form">' +
-        '<label class="field"><span>Password baru (min. 8 karakter)</span><input id="acc-pass2" type="password" minlength="8" autocomplete="new-password" required></label>' +
-        '<button class="btn" type="submit">Simpan password</button></form>' + note;
-      $('acc-newpass').addEventListener('submit', function (e) {
-        e.preventDefault();
-        CL.updatePassword($('acc-pass2').value).then(function () {
-          accountMode = 'signin'; accountMsg = { text: 'Password diperbarui.' }; renderAccount();
-        }).catch(function (err) { accountMsg = { text: err.message, err: true }; renderAccount(); });
-      });
-      return;
-    }
-    if (u) {
-      box.innerHTML = '<div class="acc-who"><span class="avatar" aria-hidden="true">' + esc((u.email || '?')[0].toUpperCase()) + '</span>' +
-        '<div><b>' + esc(u.email) + '</b><p class="small muted">' + esc($('save-state').textContent) + '</p></div></div>' +
-        '<p class="small">Profil, rencana, log, dan cek kesiapan tersimpan di akun ini. Masuk dari HP atau laptop lain dengan email yang sama dan data Anda langsung muncul.</p>' +
-        '<div class="row"><button type="button" class="btn sm" id="acc-sync">Sinkron sekarang</button>' +
-        '<button type="button" class="btn ghost sm" id="acc-out">Keluar</button></div>' +
-        '<p class="hint">Keluar akan menghapus data dari perangkat ini saja (aman di akun), cocok untuk perangkat bersama.</p>' + note;
-      $('acc-sync').addEventListener('click', function () {
-        pullAndMerge().then(function () { afterLogChange([]); localSaveOnly(); renderAll(); accountMsg = { text: 'Data perangkat & akun sudah sama.' }; renderAccount(); })
-          .catch(function (err) { accountMsg = { text: err.message, err: true }; renderAccount(); });
-      });
-      $('acc-out').addEventListener('click', signOutFlow);
-      return;
-    }
-    var signup = accountMode === 'signup', reset = accountMode === 'reset';
-    box.innerHTML =
-      '<div class="seg acc-switch" role="tablist">' +
-      '<label><input type="radio" name="acc-mode" value="signin"' + (!signup && !reset ? ' checked' : '') + '><span>Masuk</span></label>' +
-      '<label><input type="radio" name="acc-mode" value="signup"' + (signup ? ' checked' : '') + '><span>Buat akun</span></label></div>' +
-      '<form id="acc-form" class="acc-form" novalidate>' +
-      '<label class="field"><span>Email</span><input id="acc-email" type="email" autocomplete="email" required></label>' +
-      (reset ? '' : '<label class="field"><span>Password' + (signup ? ' (min. 8 karakter)' : '') + '</span><input id="acc-pass" type="password" minlength="8" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" required></label>') +
-      '<button class="btn" type="submit">' + (reset ? 'Kirim tautan reset' : signup ? 'Buat akun' : 'Masuk') + '</button></form>' +
-      (signup ? '<p class="hint">Data yang sudah Anda isi di perangkat ini otomatis dipindahkan ke akun baru.</p>' : '') +
-      (!signup ? '<p class="small"><button type="button" class="linkish" id="acc-forgot">' + (reset ? 'Kembali ke masuk' : 'Lupa password?') + '</button></p>' : '') + note;
-    box.querySelectorAll('input[name="acc-mode"]').forEach(function (r) {
-      r.addEventListener('change', function () { accountMode = r.value; accountMsg = null; renderAccount(); });
-    });
-    var fg = $('acc-forgot');
-    if (fg) fg.addEventListener('click', function () { accountMode = reset ? 'signin' : 'reset'; accountMsg = null; renderAccount(); });
-    $('acc-form').addEventListener('submit', onAccountSubmit);
-  }
-
-  function localSaveOnly() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* abaikan */ }
-  }
-
-  function onAccountSubmit(e) {
-    e.preventDefault();
-    var email = $('acc-email').value.trim();
-    var pass = $('acc-pass') ? $('acc-pass').value : '';
-    if (!/^\S+@\S+\.\S+$/.test(email)) { accountMsg = { text: 'Tulis email yang valid.', err: true }; renderAccount(); $('acc-email').value = email; return; }
-    if (accountMode !== 'reset' && pass.length < 8) { accountMsg = { text: 'Password minimal 8 karakter.', err: true }; renderAccount(); $('acc-email').value = email; return; }
-    var btn = e.target.querySelector('button[type="submit"]');
-    btn.disabled = true; btn.textContent = 'Memproses…';
-    var done = function (m) { accountMsg = m; renderAccount(); if ($('acc-email')) $('acc-email').value = email; };
-    var p;
-    if (accountMode === 'reset') {
-      p = CL.resetPassword(email).then(function () { done({ text: 'Tautan reset password dikirim ke ' + email + '.' }); });
-    } else if (accountMode === 'signup') {
-      p = CL.signUp(email, pass).then(function (r) {
-        if (r.needsConfirm) { accountMode = 'signin'; done({ text: 'Akun dibuat. Buka email dari Weekly Schedule Run untuk konfirmasi, lalu masuk di sini.' }); }
-        else return afterSignIn('Akun dibuat dan Anda sudah masuk.');
-      });
-    } else {
-      p = CL.signIn(email, pass).then(function () { return afterSignIn('Berhasil masuk.'); });
-    }
-    p.catch(function (err) { done({ text: err.message, err: true }); });
-  }
-
-  async function afterSignIn(text) {
-    accountMsg = { text: text };
-    try {
-      var m = await pullAndMerge();
-      if (m.source === 'remote') accountMsg = { text: text + ' Data dari akun Anda dimuat.' };
-      else if (m.source === 'merged') accountMsg = { text: text + ' Data perangkat ini digabung dengan akun.' };
-      else accountMsg = { text: text + (state.sample ? ' Akun Anda masih kosong: isi profil dan rencana untuk mulai.' : ' Data perangkat ini disimpan ke akun.') };
-    } catch (err) {
-      accountMsg = { text: text + ' Tapi data belum tersinkron: ' + err.message, err: true };
-    }
-    afterLogChange([]);
-    localSaveOnly();
-    renderAll();
-    renderAccount();
-    toast(accountMsg.text);
-  }
-
-  async function signOutFlow() {
-    clearTimeout(pushTimer);
-    if (cloudStatus === 'saving' || cloudStatus === 'pending') { try { await CL.push(state); } catch (e) { /* tetap keluar */ } }
-    await CL.signOut();
-    try { localStorage.removeItem(KEY); localStorage.removeItem('lintasan.strava'); localStorage.removeItem(CHAT_KEY); } catch (e) { /* abaikan */ }
-    chat = { turns: [] }; chatQuota = null;
-    state = sampleState();
-    cloudStatus = 'off'; cloudAt = null;
-    accountMode = 'signin'; accountMsg = { text: 'Anda sudah keluar. Data di perangkat ini dihapus; data Anda aman di akun.' };
-    renderAll(); renderSync(); renderAccount();
-  }
-
   // ---------- IMPOR & SINKRON ----------
   function importCtx() {
     var p = state.profile || {};
@@ -1157,200 +960,6 @@
     renderAll();
   }
 
-  // ---------- COACH AI ----------
-  var CHAT_KEY = 'lintasan.coach';
-  var chat = loadChat();
-  var chatBusy = false;
-  var chatQuota = null;
-
-  function loadChat() {
-    try { var c = JSON.parse(localStorage.getItem(CHAT_KEY)); if (c && Array.isArray(c.turns)) return c; } catch (e) { /* abaikan */ }
-    return { turns: [] };
-  }
-  function saveChat() {
-    try { localStorage.setItem(CHAT_KEY, JSON.stringify({ turns: chat.turns.slice(-40) })); } catch (e) { /* abaikan */ }
-  }
-
-  /** Ringkasan data pelari untuk coach (JSON ringkas, tanpa data akun). */
-  function buildCoachContext() {
-    var p = state.profile || {};
-    var vd = profileVdot(p);
-    var pc = vd ? S.trainingPaces(vd) : null;
-    var fp = function (x) { return S.fmtPace(x) + '/km'; };
-    var ctx = { tanggal_hari_ini: TODAY + ' (' + DAYS_LONG[new Date(TODAY + 'T12:00:00').getDay()] + ')' };
-    if (state.profile) {
-      var hrMax = p.max || (p.age ? S.hrMaxTanaka(p.age) : null);
-      ctx.profil = {
-        usia: p.age || null, hr_istirahat: p.rest || null, hr_max: hrMax, hr_max_sumber: p.max ? 'terukur' : 'rumus Tanaka',
-        vdot: vd ? Math.round(vd * 10) / 10 : null,
-        lomba_acuan: p.vdotOverride ? 'VDOT dari lomba/time trial di log' : (p.dist && p.time ? S.DISTANCES[p.dist].label + ' ' + p.time : null),
-        pace: pc ? { E: fp(pc.E.fast) + '–' + fp(pc.E.slow), M: fp(pc.M.pace), T: fp(pc.T.pace), I: fp(pc.I.pace), R: fp(pc.R.pace) } : null
-      };
-    }
-    if (state.plan) {
-      var o = state.plan.opts;
-      ctx.rencana = {
-        target: P.GOALS[o.goal].label, tanggal_lomba: o.raceDate || null, jumlah_minggu: state.plan.weeks.length,
-        hari_lari: P.planRunDays(o).map(function (d) { return DAY_FULL[d]; }), hari_long_run: DAY_FULL[o.longDay], level: o.level
-      };
-      var hit = viewDay(TODAY);
-      if (hit) {
-        var w = hit.week;
-        ctx.minggu_ini = {
-          minggu_ke: w.index, fase: PHASE_LABEL[w.phase], minggu_ringan: !!w.cutback, target_km: w.targetKm,
-          sesi: w.days.map(function (d) {
-            var x = { tanggal: d.date, hari: DAY_FULL[d.dow], sesi: d.title, km: d.km || 0, status: d.status || null };
-            if (d.type !== 'R' && d.desc && (!d.status || d.status === 'pending')) x.instruksi = d.desc;
-            if (d.log) x.tercatat = { km: d.log.km, menit: Math.round(d.log.minutes), rpe: d.log.rpe };
-            return x;
-          }),
-          penyesuaian: w.notes || []
-        };
-        var next = state.plan.weeks[hit.wi + 1];
-        if (next) ctx.minggu_depan = { minggu_ke: next.index, fase: PHASE_LABEL[next.phase], target_km: next.targetKm };
-      }
-      var rv = latestReview();
-      if (rv) ctx.review_terakhir = { minggu: rv.week, keputusan: DECISION[rv.decision][1], kepatuhan_persen: Math.round(rv.compliance * 100), km: Math.round(rv.doneKm * 10) / 10, alasan: rv.reasons };
-    }
-    var a = C.analyze(state.logs, new Date());
-    if (a.metrics) {
-      var m = a.metrics;
-      ctx.beban = {
-        km_7_hari: Math.round(m.km7 * 10) / 10, km_7_hari_sebelumnya: Math.round(m.kmPrev * 10) / 10, beban_7_hari_AU: Math.round(m.load7),
-        rasio_akut_kronis: m.acwr === null ? null : Math.round(m.acwr * 100) / 100, monotony: isFinite(m.monotony) ? Math.round(m.monotony * 100) / 100 : null,
-        hari_istirahat_7_hari: m.restDays,
-        distribusi_intensitas_28_hari: m.dist ? { rendah: Math.round(m.dist.easy * 100) + '%', sedang: Math.round(m.dist.moderate * 100) + '%', tinggi: Math.round(m.dist.hard * 100) + '%' } : null
-      };
-      ctx.peringatan_coach = a.insights.map(function (i) { return i.title; });
-    }
-    var r = state.readiness[TODAY];
-    if (r) {
-      var rd = C.readiness(r);
-      ctx.kesiapan_hari_ini = { skor: rd.score, level: rd.level, tidur_jam: r.sleepH, nyeri: r.pain, gejala_sakit: r.illness, hr_istirahat_vs_biasa: r.rhrDelta, catatan: rd.flags };
-    }
-    var from = S.dayKey(S.addDays(new Date(), -21));
-    ctx.log_21_hari = state.logs.filter(function (l) { return l.date >= from; })
-      .sort(function (x, y) { return x.date < y.date ? -1 : 1; }).slice(-40)
-      .map(function (l) {
-        return { tanggal: l.date, jenis: TYPE_LABEL[l.type] || l.type, km: Math.round(l.km * 10) / 10, menit: Math.round(l.minutes),
-          pace: l.km > 0 ? S.fmtPace(l.minutes * 60 / l.km) + '/km' : null, rpe: l.rpe, rpe_ditaksir: !!l.rpeEst, hr: l.hr || null,
-          catatan: l.notes ? String(l.notes).slice(0, 80) : undefined };
-      });
-    if (state.sample) ctx.catatan = 'Ini DATA CONTOH aplikasi, bukan data pelari sungguhan.';
-    return JSON.stringify(ctx);
-  }
-
-  /** Markdown sederhana → HTML aman (escape dulu, lalu tebal, daftar, paragraf). */
-  function mdToHtml(md) {
-    var lines = esc(md).split(/\n/);
-    var out = [], list = null;
-    function close() { if (list) { out.push('</' + list + '>'); list = null; } }
-    lines.forEach(function (raw) {
-      var line = raw.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>');
-      var ul = /^\s*[-*•]\s+(.*)$/.exec(line), ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-      if (ul || ol) {
-        var t = ul ? 'ul' : 'ol';
-        if (list !== t) { close(); out.push('<' + t + '>'); list = t; }
-        out.push('<li>' + (ul || ol)[1] + '</li>');
-      } else if (!line.trim()) {
-        close();
-      } else {
-        close();
-        out.push('<p>' + line.replace(/^#{1,6}\s*/, '') + '</p>');
-      }
-    });
-    close();
-    return out.join('');
-  }
-
-  function coachSuggestions() {
-    var s = [];
-    var hit = state.plan && viewDay(TODAY);
-    if (hit && hit.day && hit.day.type !== 'R') s.push('Apa tujuan sesi ' + hit.day.title + ' hari ini dan bagaimana menjalankannya?');
-    s.push('Bagaimana latihan saya 3 minggu terakhir? Apa yang perlu diperbaiki?');
-    s.push('Kaki saya pegal setelah sesi kemarin. Sebaiknya bagaimana hari ini?');
-    if (state.plan) s.push('Apakah target ' + P.GOALS[state.plan.opts.goal].label + ' saya realistis dengan data sekarang?');
-    s.push('Apa yang sebaiknya saya makan & minum untuk long run di cuaca panas?');
-    return s.slice(0, 4);
-  }
-
-  function renderCoach() {
-    var logEl = $('chat-log');
-    if (!logEl) return;
-    var u = CL && CL.user();
-    var enabled = CL && CL.enabled();
-    var html = '';
-    if (!enabled) {
-      html = '<div class="msg intro"><b>Coach AI belum aktif di situs ini.</b><p>Fitur ini membutuhkan akun Weekly Schedule Run (Supabase) yang terkonfigurasi.</p></div>';
-    } else if (!u) {
-      html = '<div class="msg intro"><b>Masuk untuk mengobrol dengan Coach AI.</b><p>Coach memakai data latihan di akun Anda agar sarannya personal.</p><p><button type="button" class="btn sm" data-go="account">Masuk / buat akun</button></p></div>';
-    } else if (!chat.turns.length) {
-      html = '<div class="msg intro"><span class="who">Coach</span><p>Halo! Saya sudah melihat profil, jadwal minggu ini, dan log latihan Anda. Mau bahas apa? Pilih salah satu pertanyaan di bawah atau tulis sendiri.</p></div>';
-    }
-    html += chat.turns.map(function (t) {
-      return t.role === 'user'
-        ? '<div class="msg user">' + esc(t.content).replace(/\n/g, '<br>') + '</div>'
-        : '<div class="msg coach"><span class="who">Coach</span>' + mdToHtml(t.content) + '</div>';
-    }).join('');
-    if (chatBusy) html += '<div class="msg coach"><span class="who">Coach</span><span class="typing" aria-label="Coach sedang menulis"><i></i><i></i><i></i></span></div>';
-    if (chat.error) html += '<div class="msg err" role="alert">' + esc(chat.error) + '</div>';
-    logEl.innerHTML = html;
-    logEl.scrollTop = logEl.scrollHeight;
-
-    var can = enabled && !!u && !chatBusy;
-    $('chat-input').disabled = !enabled || !u;
-    $('chat-send').disabled = !can;
-    $('chat-send').textContent = chatBusy ? 'Menunggu…' : 'Kirim';
-    $('chat-suggest').innerHTML = can && chat.turns.length < 2
-      ? coachSuggestions().map(function (q) { return '<button type="button" class="chip" data-ask="' + esc(q) + '">' + esc(q) + '</button>'; }).join('')
-      : '';
-    $('chat-quota').textContent = chatQuota !== null ? 'Sisa ' + chatQuota + ' pesan hari ini' : '';
-    $('chat-clear').hidden = !chat.turns.length;
-
-    var sees = [];
-    sees.push(state.profile ? 'Profil, VDOT & pace latihan' : 'Profil: belum diisi');
-    sees.push(state.plan ? 'Rencana ' + P.GOALS[state.plan.opts.goal].label + ' & jadwal minggu ini (setelah penyesuaian)' : 'Rencana: belum dibuat');
-    var n = state.logs.filter(function (l) { return l.date >= S.dayKey(S.addDays(new Date(), -21)); }).length;
-    sees.push(n + ' sesi lari 21 hari terakhir');
-    sees.push(state.readiness[TODAY] ? 'Cek kesiapan pagi ini' : 'Cek kesiapan hari ini: belum diisi');
-    if (latestReview()) sees.push('Review mingguan terakhir');
-    $('coach-sees').innerHTML = sees.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
-  }
-
-  async function sendCoach(text) {
-    text = String(text || '').trim();
-    if (!text || chatBusy) return;
-    chat.error = null;
-    chat.turns.push({ role: 'user', content: text });
-    chatBusy = true;
-    $('chat-input').value = '';
-    renderCoach();
-    // kirim maks 12 giliran terakhir, harus diawali pertanyaan pelari
-    var turns = chat.turns.slice(-12);
-    while (turns.length && turns[0].role !== 'user') turns.shift();
-    try {
-      var res = await CL.askCoach(turns.map(function (t) { return { role: t.role, content: t.content }; }), buildCoachContext());
-      chat.turns.push({ role: 'assistant', content: res.reply + (res.truncated ? '\n\n_(Jawaban terpotong. Minta coach melanjutkan.)_' : '') });
-      if (typeof res.remaining === 'number') chatQuota = res.remaining;
-    } catch (err) {
-      chat.turns.pop(); // pertanyaan gagal tidak disimpan; kembalikan ke kotak input
-      $('chat-input').value = text;
-      chat.error = err.message;
-      if (typeof err.remaining === 'number') chatQuota = err.remaining;
-    }
-    chatBusy = false;
-    saveChat();
-    renderCoach();
-    $('chat-input').focus();
-  }
-
-  function askCoachAbout(question) {
-    show('coach');
-    renderCoach();
-    var input = $('chat-input');
-    if (!input.disabled) { input.value = question; input.focus(); }
-  }
-
   // ---------- PUSTAKA ----------
   function topicCard(t, hit) {
     var ev = { Kuat: 'green', Sedang: 'blue', Praktik: 'amber' }[t.evidence];
@@ -1421,18 +1030,17 @@
     viewCache = {};
     $('sample-banner').hidden = !state.sample;
     renderSaveState();
-    renderAccount();
     renderToday();
     renderSchedule();
-    renderCoach();
     renderPlan();
     renderLog();
+    renderAnalysis();
     renderProfile();
   }
 
   /**
-   * Urutan startup: (1) balasan login Strava, (2) akun: pulihkan sesi & gabungkan data,
-   * (3) sinkron Strava bila jatuh tempo, (4) review mingguan dengan data terlengkap.
+   * Urutan startup: (1) balasan login Strava, (2) sinkron Strava bila jatuh tempo,
+   * (3) review mingguan dengan data terlengkap.
    */
   async function startup(hasCallback, stravaOn) {
     var justConnected = false;
@@ -1441,19 +1049,6 @@
         var r = await ST.handleCallback();
         if (r) { toast(r.msg); renderSync(r.ok ? null : r.msg, !r.ok); justConnected = r.ok; }
       } catch (err) { renderSync(err.message, true); toast(err.message); }
-    }
-    if (CL && CL.enabled()) {
-      try {
-        var u = await CL.init(function (event) {
-          if (event === 'PASSWORD_RECOVERY') { accountMode = 'recovery'; show('account'); renderAccount(); }
-        });
-        if (u) await pullAndMerge();
-        if (/type=recovery/.test(location.hash)) { accountMode = 'recovery'; show('account'); }
-        else if (/access_token=/.test(location.hash) && u) { accountMsg = { text: 'Email terkonfirmasi. Anda sudah masuk.' }; show('account'); }
-      } catch (err) {
-        cloudStatus = 'pending';
-      }
-      renderAll();
     }
     if (ST && ST.supported() && ST.connected()) {
       var last = ST.lastSync();
@@ -1487,13 +1082,12 @@
         pain: document.querySelector('input[name="r-pain"]:checked').value,
         illness: document.querySelector('input[name="r-ill"]:checked').value
       };
-      save('Cek kesiapan tersimpan.'); renderToday();
+      save('Cek kesiapan tersimpan.'); renderToday(); renderSchedule();
     });
     [['r-sleepQ', 'v-sleepQ'], ['r-sore', 'v-sore'], ['r-stress', 'v-stress'], ['r-mood', 'v-mood']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { $(x[1]).textContent = $(x[0]).value; });
     });
 
-    bindWeek($('this-week'), $('this-week-detail'));
     bindSchedule();
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });
@@ -1529,7 +1123,7 @@
     $('reset-no').addEventListener('click', function () { $('reset-confirm').hidden = true; });
     $('reset-yes').addEventListener('click', function () {
       state = emptyState(); save(); $('reset-confirm').hidden = true; renderAll();
-      $('data-msg').textContent = CL && CL.user() ? 'Semua data dihapus, termasuk di akun.' : 'Semua data dihapus.';
+      $('data-msg').textContent = 'Semua data dihapus.';
     });
 
     $('import-files').addEventListener('change', function (e) { onImportFiles(e.target.files); });
@@ -1537,17 +1131,6 @@
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (e) { e.preventDefault(); onImportFiles(e.dataTransfer.files); });
-
-    $('account-btn').addEventListener('click', function () { show('account'); });
-    $('chat-form').addEventListener('submit', function (e) { e.preventDefault(); sendCoach($('chat-input').value); });
-    $('chat-input').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendCoach($('chat-input').value); }
-    });
-    $('chat-suggest').addEventListener('click', function (e) { var b = e.target.closest('[data-ask]'); if (b) sendCoach(b.dataset.ask); });
-    $('chat-clear').addEventListener('click', function () { chat = { turns: [] }; saveChat(); renderCoach(); });
-    document.addEventListener('click', function (e) { var b = e.target.closest('[data-askcoach]'); if (b) askCoachAbout(b.dataset.askcoach); });
-    $('sample-login').addEventListener('click', function () { accountMode = 'signin'; show('account'); });
-    window.addEventListener('online', function () { if (cloudStatus === 'pending') pushNow(); });
 
     renderAll();
     renderSync();

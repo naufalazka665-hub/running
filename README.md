@@ -1,6 +1,6 @@
-# Weekly Schedule Run: run coach berbasis sport science
+# Weekly Schedule Run: jadwal lari mingguan pribadi
 
-Website statis (HTML/CSS/JS murni, tanpa build dan tanpa server) untuk **merencanakan latihan lari** dan berfungsi sebagai **coach harian**. Semua saran diturunkan dari literatur sport science dan bisa ditelusuri ke referensinya.
+Website statis (HTML/CSS/JS murni, tanpa build dan tanpa server) untuk **merencanakan latihan lari** dengan tampilan **blok mingguan**. Dipakai pribadi: tanpa akun, data tersimpan di browser. Semua saran diturunkan dari literatur sport science dan bisa ditelusuri ke referensinya.
 
 **Online:** <https://naufalazka665-hub.github.io/running/>
 
@@ -10,12 +10,11 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 
 | Bagian | Isi | Dasar ilmiah |
 |---|---|---|
-| **Hari ini** | Sesi hari ini, cek kesiapan pagi (tidur, nyeri otot, stres, mood, HR istirahat, nyeri, sakit) → sesi otomatis disesuaikan; analisis beban & insight coach | Kuesioner wellness (Hooper 1995, McLean 2010), Meeusen 2013 |
-| **Jadwal** | Kalender Senin–Minggu per minggu (geser ‹ ›): jenis sesi, km, perkiraan durasi dari pace VDOT, zona & RPE, status (selesai/dipindah/terlewat). Ekspor .ics ke Google Calendar/Apple/Outlook pada jam lari pilihan | Daniels 2014 (pace), Seiler 2010 (distribusi intensitas) |
+| **Minggu ini** (halaman utama) | Blok Senin–Minggu per minggu (geser ‹ ›): jenis sesi berwarna, km, perkiraan durasi, zona & RPE, status (selesai/dipindah/terlewat). Detail sesi, ringkasan minggu, laporan mingguan, cek kesiapan pagi (sesi hari ini disesuaikan), ekspor .ics ke Google Calendar | Daniels 2014, Seiler 2010, Hooper 1995, Meeusen 2013 |
 | **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu; durasi otomatis dari tanggal lomba (minggu ini s.d. minggu lomba, maks 24 minggu, peringatan bila terlalu singkat) | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
-| **Log** | Catat sesi dengan session-RPE; grafik km & beban 8 minggu | Foster 2001 |
+| **Log** | Sinkron Strava, impor file, catat sesi dengan session-RPE; grafik km & beban 8 minggu; analisis beban (monotony, ACWR, distribusi intensitas) | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
-| **Pustaka sains** | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian "Tanya coach" | lihat `js/knowledge.js` |
+| **Pustaka sains** | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
 ### Hari lari pilihan pelari
 Pelari mencentang 3–6 hari yang bisa dipakai lari (mis. Sen, Rab, Jum, Min) dan memilih hari long run di antaranya. Coach membagi peran secara otomatis: long run di hari pilihan, 1–2 sesi kualitas ditempatkan sejauh mungkin dari long run dan satu sama lain (hindari sehari setelah long run, ≥48 jam antar sesi keras), sisanya easy.
@@ -54,39 +53,8 @@ Sisa rencana dihitung ulang dari volume baru (naik maks 10%/minggu, fase & mingg
 - Hanya aktivitas lari yang diimpor. Duplikat (impor ulang, lari yang sama dari dua sumber, atau sudah dicatat manual) dilewati, dan aktivitas yang Anda hapus tidak diimpor ulang.
 - RPE ditaksir dari HR rata-rata (%HRR) atau pace terhadap zona VDOT, ditandai ≈, dan bisa dikoreksi langsung di tabel.
 
-### Akun pelari (login & sinkron cloud)
-Pelari bisa membuat akun (email + password) agar profil, rencana, log, dan cek kesiapan tersimpan di cloud dan muncul di semua perangkat.
-
-- **Local-first:** data tetap tersimpan di browser (cepat, bisa offline), lalu disalin otomatis ke akun ±1 detik setelah setiap perubahan. Kalau sedang offline, sinkron diulang saat koneksi kembali.
-- **Gabung data saat masuk:** perangkat baru langsung memakai data akun. Kalau perangkat ini dan akun sama-sama berisi data, log digabung, sedangkan profil & rencana diambil dari versi terbaru. Log yang dihapus tidak hidup lagi.
-- **Keluar** menghapus data dari perangkat itu (aman di akun). Cocok untuk perangkat bersama.
-- **Keamanan:** setiap pelari hanya bisa membaca & menulis datanya sendiri (Row Level Security di database). Password dikelola Supabase Auth, tidak pernah disimpan oleh Weekly Schedule Run.
-- Token Strava sengaja **tidak** ikut ke akun (tetap per perangkat), karena berisi Client Secret.
-
-**Status:** sudah aktif di proyek Supabase `lintasan` (`hybqzlactjhnsxldrsxz`, region Singapore). Skema & RLS sudah diterapkan dan diuji; `js/config.js` sudah terisi.
-
-**Setup untuk proyek baru (sekali, ±10 menit, gratis):**
-1. Buat proyek di <https://supabase.com> → *New project* (pilih region Singapore untuk Indonesia).
-2. *SQL Editor* → tempel isi [`supabase/schema.sql`](supabase/schema.sql) → *Run*.
-3. *Authentication → URL Configuration*: isi *Site URL* dengan `https://naufalazka665-hub.github.io/running/`, lalu tambahkan URL yang sama (dan `http://localhost:8080/` untuk uji lokal) di *Redirect URLs*.
-4. *Authentication → Sign In / Providers → Email*: pastikan aktif. "Confirm email" disarankan tetap aktif.
-5. *Project Settings → API Keys*: salin **Project URL** dan **publishable key** (`sb_publishable_…`, atau anon key lama) ke `js/config.js`, lalu commit. Key ini memang publik; **jangan** pernah memakai `service_role`/secret key di sini.
-
-Catatan: layanan email bawaan Supabase dibatasi beberapa email per jam. Kalau pengguna sudah banyak, pasang SMTP sendiri (*Authentication → SMTP Settings*). Nama menu di dashboard Supabase bisa sedikit berbeda antar versi.
-
-### Coach AI (Claude)
-Tab **Coach AI** adalah pelatih yang bisa diajak ngobrol. Coach menjawab berdasarkan data pelari dan pustaka sains Weekly Schedule Run.
-
-- **Model:** Claude Opus 5.5 (`claude-opus-5-5`, effort `medium`) dengan `fallbacks: "default"`: bila sebuah permintaan ditolak classifier keamanan, API mencoba ulang di model fallback yang direkomendasikan Anthropic.
-- **Konteks yang dikirim saat bertanya:** profil, VDOT & pace, rencana dan jadwal minggu ini (setelah penyesuaian), log 21 hari, beban & distribusi intensitas, cek kesiapan hari ini, dan review mingguan terakhir. Tidak ada email/ID akun di dalamnya.
-- **Pustaka sains** (`js/knowledge.js`) disalin ke function oleh `npm run build:coach` dan di-cache (prompt caching), sehingga coach dan pustaka di aplikasi selalu sama. `npm test` gagal bila salinannya usang.
-- **Arsitektur:** browser → Supabase Edge Function `coach-chat` (`supabase/functions/coach-chat/`) → Claude API. Kunci API hanya di server. Hanya pelari yang login yang bisa bertanya.
-- **Kuota:** 30 pesan/pelari/hari (atur lewat secret `COACH_DAILY_LIMIT`), dicatat atomik di tabel `coach_usage` (`supabase/coach_quota.sql`).
-- **Keselamatan:** coach diminta tidak mendiagnosis dan merujuk ke tenaga medis untuk tanda bahaya. Riwayat percakapan hanya disimpan di perangkat dan dihapus saat keluar.
-
-**Mengaktifkan:** buat API key di <https://console.anthropic.com> (butuh saldo/billing), lalu di Supabase buka *Edge Functions → Secrets*, tambah `ANTHROPIC_API_KEY`. Function membaca secret saat dipanggil, jadi tidak perlu deploy ulang.
-
-**Deploy ulang function** setelah mengubah pustaka atau kode function: `npm run build:coach`, lalu deploy `supabase/functions/coach-chat` (Supabase CLI: `supabase functions deploy coach-chat`).
+### Data & privasi
+Tidak ada akun dan tidak ada server: profil, rencana, log, dan cek kesiapan tersimpan di `localStorage` browser yang dipakai. Konsekuensinya, data **tidak otomatis pindah** ke HP/laptop lain. Pakai **Profil → Ekspor JSON** untuk cadangan rutin, lalu **Impor JSON** di perangkat lain bila perlu. Token Strava juga disimpan per browser.
 
 ### Aturan coach yang diterapkan
 - Volume naik maks ~10%/minggu, minggu ringan (−20%) tiap minggu ke-4.
@@ -103,7 +71,7 @@ Buka `index.html` langsung di browser, atau:
 
 ```bash
 npm start            # http://localhost:8080 (perlu untuk sinkron Strava lokal)
-npm test             # 56 unit test (rumus VDOT vs tabel Daniels, generator rencana, hari lari pilihan & hari lari aktual, penyesuaian jadwal dari log, rencana adaptif, coach, importer, sinkron akun, pustaka)
+npm test             # unit test: rumus VDOT, generator rencana (standar & gaya Kenya), durasi dari tanggal lomba, hari lari, penyesuaian jadwal dari log, rencana adaptif, coach, importer, jadwal/.ics, pustaka
 ```
 
 Situs statis tanpa build: GitHub Pages menyajikan branch `gh-pages` apa adanya (lihat alamat di atas).
@@ -114,7 +82,7 @@ Data disimpan di `localStorage` browser; gunakan Ekspor/Impor JSON di tab Profil
 
 ```
 index.html          kerangka halaman
-css/style.css       tema (light/dark)
+css/style.css       tema terang
 js/science.js       rumus murni: VDOT, pace, HR, sRPE, monotony, ACWR
 js/plan.js          generator rencana berperiodisasi
 js/coach.js         readiness, penyesuaian sesi, analisis log
@@ -122,16 +90,10 @@ js/knowledge.js     pustaka materi + pencarian
 js/schedule.js      jadwal mingguan: perkiraan durasi, ringkasan minggu, ekspor kalender .ics
 js/importers.js     parser Strava/Garmin CSV, Strava API, GPX, TCX + taksiran RPE & dedup
 js/strava.js        OAuth & sinkron Strava dari browser
-js/sync.js          akun (Supabase Auth), sinkron cloud, logika gabung data, panggilan Coach AI
-js/config.js        URL & anon key Supabase (kosong = tanpa akun)
-supabase/schema.sql tabel runner_data + Row Level Security
-supabase/coach_quota.sql  kuota harian Coach AI
-supabase/functions/coach-chat/  Edge Function Coach AI (Claude)
-scripts/build-coach-knowledge.js  salin pustaka sains ke function
 js/app.js           UI & penyimpanan
 tests/              node:test
 ```
 
 ## Batasan
 
-Weekly Schedule Run adalah alat edukasi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Rumus HRmax berbasis usia meleset ±10 bpm; ACWR bukan prediktor cedera yang valid; "Tanya coach" adalah pencarian kata kunci, bukan AI generatif.
+Weekly Schedule Run adalah alat edukasi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Rumus HRmax berbasis usia meleset ±10 bpm; ACWR bukan prediktor cedera yang valid; pencarian pustaka memakai kata kunci, bukan AI generatif.

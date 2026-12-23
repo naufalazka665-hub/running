@@ -7,26 +7,22 @@
 <meta name="description" content="Perencana latihan dan pelatih lari berbasis sport science: VDOT, zona HR, periodisasi, readiness harian, dan analisis beban.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=JetBrains+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header class="top">
   <div class="top-inner">
-    <div class="brand"><span class="brand-name">Weekly Schedule Run</span><span class="brand-sub">Run coach berbasis sport science</span></div>
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">Weekly Schedule Run</span></div>
     <nav class="tabs" role="tablist" aria-label="Bagian">
-      <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Hari ini</button>
-      <button class="tab" role="tab" id="tab-schedule" data-view="schedule" aria-selected="false">Jadwal</button>
-      <button class="tab tab-ai" role="tab" id="tab-coach" data-view="coach" aria-selected="false">Coach AI</button>
+      <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Minggu ini</button>
       <button class="tab" role="tab" id="tab-plan" data-view="plan" aria-selected="false">Rencana</button>
       <button class="tab" role="tab" id="tab-log" data-view="log" aria-selected="false">Log</button>
-      <button class="tab" role="tab" id="tab-profile" data-view="profile" aria-selected="false">Profil &amp; zona</button>
-      <button class="tab" role="tab" id="tab-library" data-view="library" aria-selected="false">Pustaka sains</button>
+      <button class="tab" role="tab" id="tab-profile" data-view="profile" aria-selected="false">Profil</button>
+      <button class="tab" role="tab" id="tab-library" data-view="library" aria-selected="false">Pustaka</button>
     </nav>
-    <button type="button" class="account-btn" id="account-btn" aria-label="Akun">Masuk</button>
   </div>
 </header>
-<div class="lanes" aria-hidden="true"></div>
 
 <main>
   <p class="save-state" id="save-state" aria-live="polite"></p>
@@ -34,36 +30,39 @@
     <span>Anda sedang melihat <b>data contoh</b> (pelari 10K 55:00, target half marathon). Ganti dengan data Anda kapan saja.</span>
     <div class="row">
       <button class="btn sm" id="clear-sample" type="button">Mulai dengan data saya</button>
-      <button class="btn ghost sm" id="sample-login" type="button">Sudah punya akun? Masuk</button>
     </div>
   </div>
 
-  <!-- ================= HARI INI ================= -->
+  <!-- ================= MINGGU INI (blok mingguan) ================= -->
   <section class="view" id="view-today" role="tabpanel" aria-labelledby="tab-today">
-    <div class="view-head">
+    <div class="week-head">
       <div>
-        <p class="label" id="today-date"></p>
-        <h2>Sesi hari ini</h2>
+        <p class="label" id="sch-range"></p>
+        <h2 id="sch-title">Minggu ini</h2>
       </div>
-      <p class="muted small" id="today-week"></p>
-    </div>
-
-    <div class="panel review" id="review-panel" hidden>
-      <div class="panel-head">
-        <h3 id="review-title">Laporan mingguan</h3>
-        <span class="hint">Review otomatis tiap awal minggu</span>
+      <div class="sch-nav" role="group" aria-label="Pilih minggu">
+        <button type="button" class="nav-btn" id="sch-prev" aria-label="Minggu sebelumnya">‹</button>
+        <button type="button" class="nav-btn wide" id="sch-now">Minggu ini</button>
+        <button type="button" class="nav-btn" id="sch-next" aria-label="Minggu berikutnya">›</button>
       </div>
-      <div id="review-body"></div>
     </div>
+    <div id="sch-empty" hidden></div>
+    <div id="sch-body">
+      <div id="sch-notes"></div>
+      <div class="sch-grid" id="sch-grid"></div>
+      <div id="sch-detail"></div>
+      <div class="stats" id="sch-tiles"></div>
 
-    <div class="today">
-      <article class="session" id="session-card"></article>
-
-      <div class="panel">
+      <div class="panel review" id="review-panel" hidden>
         <div class="panel-head">
-          <h3>Cek kesiapan pagi</h3>
-          <span class="hint">±30 detik</span>
+          <h3 id="review-title">Laporan mingguan</h3>
+          <span class="hint">Review otomatis tiap awal minggu</span>
         </div>
+        <div id="review-body"></div>
+      </div>
+
+      <details class="panel fold" id="ready-fold">
+        <summary><span>Cek kesiapan pagi</span><span class="hint">opsional · ±30 detik</span></summary>
         <form id="ready-form">
           <div class="fields">
             <label class="field"><span>Durasi tidur (jam)</span><input id="r-sleepH" type="number" min="0" max="14" step="0.5" value="7"></label>
@@ -90,59 +89,19 @@
           <button class="btn" type="submit">Nilai kesiapan</button>
         </form>
         <div id="ready-result" hidden></div>
-      </div>
-    </div>
+      </details>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h3>Analisis coach</h3>
-        <span class="hint">Dari log 28 hari terakhir</span>
-      </div>
-      <div class="tiles" id="metric-tiles"></div>
-      <div id="dist-block"></div>
-      <ul class="insights" id="insights"></ul>
-    </div>
-
-    <div class="panel" id="this-week-panel">
-      <div class="panel-head"><h3>Program minggu ini</h3><span class="hint" id="this-week-meta"></span></div>
-      <div class="week" id="this-week"></div>
-      <div id="this-week-detail"></div>
-      <div class="row"><button type="button" class="btn ghost sm" id="copy-week">Salin program minggu ini</button><span class="hint">Untuk catatan, kalender, atau WhatsApp.</span></div>
-      <div id="this-week-notes"></div>
-      <textarea id="copy-fallback" rows="8" readonly hidden aria-label="Teks program minggu ini"></textarea>
-    </div>
-  </section>
-
-  <!-- ================= JADWAL MINGGUAN ================= -->
-  <section class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
-    <div class="view-head">
-      <div>
-        <p class="label" id="sch-range"></p>
-        <h2 id="sch-title">Jadwal mingguan</h2>
-      </div>
-      <div class="sch-nav" role="group" aria-label="Pilih minggu">
-        <button type="button" class="btn ghost sm" id="sch-prev" aria-label="Minggu sebelumnya">‹</button>
-        <button type="button" class="btn ghost sm" id="sch-now">Minggu ini</button>
-        <button type="button" class="btn ghost sm" id="sch-next" aria-label="Minggu berikutnya">›</button>
-      </div>
-    </div>
-    <div id="sch-empty" hidden></div>
-    <div id="sch-body">
-      <div class="tiles" id="sch-tiles"></div>
-      <div class="sch-grid" id="sch-grid"></div>
-      <div id="sch-detail"></div>
-      <div id="sch-notes"></div>
-      <div class="panel">
-        <div class="panel-head"><h3>Masukkan ke kalender</h3><span class="hint">Google Calendar, Apple, Outlook</span></div>
+      <details class="panel fold">
+        <summary><span>Masukkan ke kalender</span><span class="hint">Google Calendar, Apple, Outlook</span></summary>
         <div class="row">
           <label class="field sch-time"><span>Jam lari biasanya</span><input id="sch-time" type="time" value="05:30"></label>
           <button type="button" class="btn sm" id="sch-ics-week">Unduh minggu ini (.ics)</button>
-          <button type="button" class="btn ghost sm" id="sch-ics-all">Unduh semua minggu tersisa</button>
+          <button type="button" class="btn ghost sm" id="sch-ics-all">Unduh semua minggu</button>
           <button type="button" class="btn ghost sm" id="sch-copy">Salin teks</button>
         </div>
-        <p class="hint">Di Google Calendar: Setelan → Impor &amp; ekspor → pilih file .ics. Rencana menyesuaikan diri tiap minggu, jadi kalender yang sudah diimpor tidak ikut berubah; unduh ulang setelah review mingguan bila ada perubahan.</p>
+        <p class="hint">Google Calendar: Setelan → Impor &amp; ekspor → pilih file .ics. Kalender yang sudah diimpor tidak ikut berubah; unduh ulang setelah review mingguan.</p>
         <textarea id="sch-fallback" rows="8" readonly hidden aria-label="Teks jadwal minggu ini"></textarea>
-      </div>
+      </details>
     </div>
   </section>
 
@@ -276,6 +235,15 @@
       </div>
     </div>
     <div class="panel">
+      <div class="panel-head">
+        <h3>Analisis beban</h3>
+        <span class="hint">Dari log 28 hari terakhir</span>
+      </div>
+      <div class="tiles" id="metric-tiles"></div>
+      <div id="dist-block"></div>
+      <ul class="insights" id="insights"></ul>
+    </div>
+    <div class="panel">
       <div class="panel-head"><h3>Riwayat</h3><span class="hint" id="log-count"></span></div>
       <div class="table-wrap"><table id="log-table"></table></div>
     </div>
@@ -325,7 +293,7 @@
     </div>
     <div class="panel">
       <h3>Data &amp; cadangan</h3>
-      <p class="muted small">Tanpa akun, data tersimpan di browser ini saja. <button type="button" class="linkish" data-go="account">Masuk atau buat akun</button> agar data tersimpan di cloud dan bisa dibuka dari perangkat lain. Ekspor JSON tetap tersedia sebagai cadangan.</p>
+      <p class="muted small">Semua data tersimpan di browser ini saja. Ekspor JSON secara berkala sebagai cadangan, atau untuk memindahkan data ke HP/laptop lain (lalu Impor JSON di sana).</p>
       <div class="row">
         <button class="btn ghost sm" type="button" id="export-btn">Ekspor JSON</button>
         <label class="btn ghost sm" for="import-file">Impor JSON</label>
@@ -348,7 +316,7 @@
       <p class="muted">Ringkasan riset sport science yang menjadi dasar semua saran di aplikasi ini, lengkap dengan tingkat bukti dan referensi jurnal.</p>
     </div>
     <div class="panel">
-      <h3>Tanya coach</h3>
+      <h3>Cari di pustaka</h3>
       <form id="ask-form" class="ask">
         <input id="ask-q" type="search" placeholder="Contoh: kenapa easy run harus pelan? berapa gel saat marathon?" aria-label="Pertanyaan">
         <button class="btn" type="submit">Cari jawaban</button>
@@ -358,45 +326,10 @@
     <div class="topics" id="topics"></div>
   </section>
 
-  <!-- ================= COACH AI ================= -->
-  <section class="view" id="view-coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
-    <div class="view-head">
-      <div><p class="label">Claude · berbasis pustaka sains &amp; data Anda</p><h2>Coach AI</h2></div>
-      <p class="muted">Tanya apa saja tentang latihan Anda. Coach membaca profil, jadwal minggu ini, log 3 minggu terakhir, cek kesiapan, dan review mingguan, lalu menjawab berdasarkan pustaka sains Weekly Schedule Run.</p>
-    </div>
-    <div class="coach-wrap">
-      <div class="panel chat">
-        <div class="chat-log" id="chat-log" aria-live="polite"></div>
-        <div class="chips" id="chat-suggest"></div>
-        <form id="chat-form" class="chat-form">
-          <label for="chat-input" class="sr-only">Pertanyaan untuk coach</label>
-          <textarea id="chat-input" rows="2" maxlength="2000" placeholder="Contoh: Kaki saya pegal setelah interval kemarin, apa yang sebaiknya saya lakukan hari ini?"></textarea>
-          <button class="btn" type="submit" id="chat-send">Kirim</button>
-        </form>
-        <div class="row chat-foot"><span class="hint" id="chat-quota"></span><button type="button" class="linkish small" id="chat-clear">Mulai percakapan baru</button></div>
-      </div>
-      <aside class="panel coach-side">
-        <h3>Yang dilihat coach</h3>
-        <ul class="small" id="coach-sees"></ul>
-        <p class="hint">Data dikirim hanya saat Anda bertanya, tidak disimpan oleh server Weekly Schedule Run. Coach AI bukan dokter: untuk nyeri tajam, nyeri dada, pingsan, atau demam, berhenti berlatih dan periksakan diri.</p>
-      </aside>
-    </div>
-  </section>
-
-  <!-- ================= AKUN ================= -->
-  <section class="view" id="view-account" role="region" aria-label="Akun" hidden>
-    <div class="view-head">
-      <div><p class="label">Satu akun, semua perangkat</p><h2>Akun pelari</h2></div>
-      <p class="muted">Dengan akun, profil, rencana, dan log Anda tersimpan di cloud. Buka Weekly Schedule Run di HP atau laptop mana pun, masuk, dan semua data langsung ada. Tanpa akun, data hanya tersimpan di browser ini.</p>
-    </div>
-    <div class="panel account-panel" id="account-box"></div>
-  </section>
-
   <p class="toast" id="toast" role="status" hidden></p>
-  <p class="disclaimer">Weekly Schedule Run adalah alat edukasi dan perencanaan, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
+  <p class="disclaimer">Weekly Schedule Run adalah alat perencanaan pribadi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
 </main>
 
-<script src="js/config.js"></script>
 <script src="js/science.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/coach.js"></script>
@@ -404,7 +337,6 @@
 <script src="js/schedule.js"></script>
 <script src="js/importers.js"></script>
 <script src="js/strava.js"></script>
-<script src="js/sync.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

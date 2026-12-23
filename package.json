@@ -1,11 +1,10 @@
 {
-  "name": "lintasan-run-coach",
-  "version": "1.0.0",
+  "name": "weekly-schedule-run",
+  "version": "2.0.0",
   "private": true,
-  "description": "Perencana latihan & coach lari berbasis sport science (situs statis, tanpa build).",
+  "description": "Jadwal & program lari mingguan pribadi berbasis sport science (situs statis, tanpa build, tanpa akun).",
   "scripts": {
-    "test": "node scripts/build-coach-knowledge.js --check && TZ=Asia/Jakarta node --test tests/*.test.js",
-    "start": "python3 -m http.server 8080",
-    "build:coach": "node scripts/build-coach-knowledge.js"
+    "test": "TZ=Asia/Jakarta node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
   }
 }
