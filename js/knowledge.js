@@ -355,6 +355,34 @@
         'Daniels J (2014). Daniels\' Running Formula, 3rd ed. — program pemula.'
       ],
       keywords: ['pemula', 'mulai', 'beginner', 'baru', 'run walk', 'jalan', 'pertama', 'couch']
+    },
+    {
+      id: 'kenya',
+      title: 'Model latihan atlet Kenya',
+      cat: 'Metodologi',
+      evidence: 'Sedang',
+      summary: 'Pelari jarak jauh elite Kenya (kelompok di Iten, Kaptagat, Eldoret) berlatih dengan volume tinggi yang sebagian besar sangat pelan, ditambah ±3 hari kunci per minggu: fartlek/track, tempo, dan long run yang makin cepat di akhir. Yang bisa ditiru adalah strukturnya, bukan volumenya.',
+      points: [
+        'Hari easy sangat pelan ("pole pole"): lari pagi kelompok sering dimulai jauh lebih lambat dari pace easy standar, lalu naik perlahan.',
+        'Tiga hari kunci per minggu: fartlek atau track (mis. 1 mnt cepat/1 mnt jog, 1–2 km di pace 10K–HM dengan pemulihan pendek), tempo/progression, dan long run progresif. Hari lain pemulihan.',
+        'Studi pada pelari Kenya kelas dunia: volume easy run dan latihan interval pendek serta tempo yang dilakukan terencana adalah prediktor performa terkuat (Casado 2021).',
+        'Pelari Kenya level atas melakukan lebih banyak kerja di intensitas tinggi (sekitar vVO2max) dibanding level di bawahnya (Billat 2003): distribusinya cenderung piramidal, bukan murni 80/20.',
+        'Volume elite 150–220 km/minggu, sering 2 lari per hari, di ketinggian ±2.000–2.400 m dan jalan tanah. Faktor masa kecil yang aktif, ketinggian, seleksi ketat, dan motivasi ekonomi ikut berperan; genetika masih diperdebatkan (Larsen 2003).',
+        'Specific endurance ala Canova: banyak volume di 95–105% pace lomba dengan pemulihan pendek atau "float", bukan interval super cepat dengan istirahat panjang.'
+      ],
+      practice: [
+        'Tiru strukturnya: 3 hari kunci, sisanya benar-benar pelan. Jangan tiru volumenya; tetap naik bertahap dari volume Anda sekarang.',
+        'Jika hari easy Anda sering mendekati threshold, itulah perubahan pertama: perlambat hari easy, baru tambah hari kunci.',
+        'Long run progresif: mulai pelan, sepertiga akhir mendekati pace M/HM. Bukan balapan dari awal.',
+        'Di Indonesia (panas & lembap), pakai effort dan HR. Pace target hasil hitungan berlaku untuk cuaca sejuk.'
+      ],
+      refs: [
+        'Billat V et al. (2003). Training and bioenergetic characteristics in elite male and female Kenyan runners. Med Sci Sports Exerc 35(2):297–304.',
+        'Casado A, Hanley B, Santos-Concejero J, Ruiz-Pérez LM (2021). World-class long-distance running performances are best predicted by volume of easy runs and deliberate practice of short-interval and tempo runs. J Strength Cond Res 35(9):2525–2531.',
+        'Saltin B et al. (1995). Aerobic exercise capacity at sea level and at altitude in Kenyan boys, junior and senior runners compared with Scandinavian runners. Scand J Med Sci Sports 5(4):209–221.',
+        'Larsen HB (2003). Kenyan dominance in distance running. Comp Biochem Physiol A 136(1):161–170.'
+      ],
+      keywords: ['kenya', 'kenyan', 'iten', 'kipchoge', 'eldoret', 'kaptagat', 'elite', 'profesional', 'atlet', 'fartlek', 'canova', 'pole', 'afrika', 'ethiopia']
     }
   ];
 

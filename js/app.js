@@ -550,7 +550,7 @@
       ['Sesi lari', String(sm.runs), sm.quality + ' sesi kualitas'],
       ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–', 'sesi terpanjang'],
       ['Waktu lari', '±' + SC.fmtDuration(sm.minutes), paces ? 'dari pace VDOT Anda' : 'perkiraan tanpa VDOT'],
-      ['Intensitas tinggi', w.hardPct + '%', 'target ≤ 20% volume']
+      ['Intensitas tinggi', w.hardPct + '%', state.plan.opts.style === 'kenya' ? 'gaya Kenya: ≤ 25% volume' : 'target ≤ 20% volume']
     ].map(function (t) { return '<div class="tile"><span class="label">' + t[0] + '</span><b>' + t[1] + '</b><span class="small">' + t[2] + '</span></div>'; }).join('');
 
     $('sch-grid').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi, rich: true, paces: paces }); }).join('');
@@ -612,6 +612,7 @@
     if (o) {
       $('p-goal').value = o.goal; $('p-km').value = o.currentKm;
       $('p-level').value = o.level;
+      $('p-style').value = o.style === 'kenya' ? 'kenya' : 'standard';
       setRunDays(o.runDays && o.runDays.length ? o.runDays : P.defaultRunDays(o.days, o.longDay), o.longDay);
       if (o.raceDate) $('p-date').value = o.raceDate;
     } else if (!$('p-date').value) {
@@ -681,7 +682,7 @@
     }
     var pl = state.plan;
     $('plan-chart').innerHTML = planChart();
-    $('plan-summary').textContent = P.GOALS[pl.opts.goal].label + ' · ' + pl.weeks.length + ' minggu · puncak ' + num(pl.peakKm) + ' km';
+    $('plan-summary').textContent = P.GOALS[pl.opts.goal].label + ' · ' + pl.weeks.length + ' minggu · puncak ' + num(pl.peakKm) + ' km' + (pl.opts.style === 'kenya' ? ' · gaya Kenya' : '');
     var ad = (pl.adaptations || []).slice().reverse();
     $('adapt-list').innerHTML = ad.length ? ad.map(function (a) {
       var d = DECISION[a.decision];
@@ -739,7 +740,8 @@
     if (runDays.length < 3 || runDays.length > 6) { toast('Pilih 3–6 hari lari.'); return; }
     var opts = {
       goal: $('p-goal').value, weeks: weeks, currentKm: Number($('p-km').value), days: runDays.length, runDays: runDays,
-      level: $('p-level').value, longDay: Number($('p-long').value), vdot: profileVdot(state.profile), raceDate: $('p-date').value
+      level: $('p-level').value, longDay: Number($('p-long').value), vdot: profileVdot(state.profile), raceDate: $('p-date').value,
+      style: $('p-style').value
     };
     opts.startDate = win.start;
     var plan = P.generatePlan(opts);

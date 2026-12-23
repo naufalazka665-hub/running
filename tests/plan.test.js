@@ -105,3 +105,22 @@ test('rencana 2–3 minggu tetap berakhir di hari lomba', () => {
     assert.equal(p.weeks.at(-1).phase, 'taper');
   }
 });
+
+test('gaya Kenya: 3 hari kunci, recovery pelan, intensitas ≤ 25%, tetap bisa diadaptasi', () => {
+  for (const goal of ['5k', '10k', 'half', 'marathon']) for (const km of [25, 50, 90]) {
+    const p = P.generatePlan({ goal, weeks: 14, currentKm: km, days: 5, level: 'intermediate', longDay: 6, startDate: '2026-12-21', vdot: 50, style: 'kenya' });
+    p.weeks.slice(0, -1).forEach(w => assert.ok(w.hardPct <= 25, `${goal} ${km} minggu ${w.index}: ${w.hardPct}%`));
+    const build = p.weeks.find(w => w.phase === 'build' && !w.cutback);
+    assert.ok(build.days.some(d => /Recovery/.test(d.title)), 'ada recovery pole pole');
+    assert.ok(build.days.some(d => d.type === 'L' && /progresif/i.test(d.title)), 'long run progresif');
+    assert.equal(build.days.filter(d => d.type === 'Q' || (d.type === 'L' && d.hardKm > 0)).length >= 2, true);
+    const a = P.adaptPlan(p, 3, { startKm: km * 0.8 });
+    assert.equal(a.opts.style, 'kenya');
+    assert.ok(a.weeks[5].days.some(d => /Recovery/.test(d.title)));
+  }
+});
+
+test('gaya standar tidak berubah oleh fitur gaya Kenya', () => {
+  const p = P.generatePlan({ goal: 'half', weeks: 12, currentKm: 40, days: 5, level: 'intermediate', longDay: 6, startDate: '2026-12-21', vdot: 50 });
+  assert.ok(!p.weeks.some(w => w.days.some(d => /Recovery|Kenya|progresif ala/.test(d.title))));
+});

@@ -15,7 +15,7 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu; durasi otomatis dari tanggal lomba (minggu ini s.d. minggu lomba, maks 24 minggu, peringatan bila terlalu singkat) | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
 | **Log** | Catat sesi dengan session-RPE; grafik km & beban 8 minggu | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
-| **Pustaka sains** | 15 topik (fisiologi, 80/20, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian "Tanya coach" | lihat `js/knowledge.js` |
+| **Pustaka sains** | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian "Tanya coach" | lihat `js/knowledge.js` |
 
 ### Hari lari pilihan pelari
 Pelari mencentang 3–6 hari yang bisa dipakai lari (mis. Sen, Rab, Jum, Min) dan memilih hari long run di antaranya. Coach membagi peran secara otomatis: long run di hari pilihan, 1–2 sesi kualitas ditempatkan sejauh mungkin dari long run dan satu sama lain (hindari sehari setelah long run, ≥48 jam antar sesi keras), sisanya easy.

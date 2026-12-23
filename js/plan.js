@@ -248,6 +248,65 @@
     return strides(round1(Math.max(4, wk * 0.12)), pc);
   }
 
+  // ---------- Gaya Kenya (Iten / kelompok elite Kenya, diadaptasi untuk volume pelari rekreasi) ----------
+  // Prinsip: hari easy SANGAT pelan ("pole pole"), 3 hari kunci per minggu (fartlek/track, tempo/progresif,
+  // long run progresif), banyak kerja di sekitar pace lomba dengan pemulihan pendek (specific endurance).
+  function gk(key, paces) { return paceTxt(paces, key); }
+  function kRecovery(km, paces) {
+    var pace = paces ? ' @ ' + S.fmtPace(paces.E.slow) + '–' + S.fmtPace(paces.E.slow + 40) + '/km atau lebih pelan' : '';
+    return { type: 'E', title: 'Recovery "pole pole"', km: km, hardKm: 0, zone: 'Z1', rpe: '2',
+      desc: km + ' km sangat pelan' + pace + '. Gaya Kenya: kilometer pertama nyaris jogging, hari easy benar-benar easy supaya 3 hari kunci bisa dijalani keras.' };
+  }
+  function kFartlek(wk, paces) {
+    var n = Math.max(10, Math.min(25, Math.round(wk / 3)));
+    var hard = round1(n * 0.27);
+    return { type: 'Q', title: 'Fartlek Kenya ' + n + '×1/1', km: round1(WU + CD + n * 0.45), hardKm: hard, zone: 'Z3–Z4', rpe: '7',
+      desc: 'Pemanasan ' + WU + ' km. ' + n + '×1 mnt cepat (±pace 10K' + gk('10K', paces) + ') / 1 mnt jog-tidak-berhenti. Fartlek 1/1 adalah sesi klasik kelompok lari di Iten. Pendinginan ' + CD + ' km.' };
+  }
+  function kProgression(wk, paces) {
+    var km = round1(Math.max(8, Math.min(18, wk * 0.18)));
+    var last = round1(km * 0.25);
+    return { type: 'Q', title: 'Progression run', km: km, hardKm: round1(last * 0.6), zone: 'Z1 → Z3', rpe: '3 → 7',
+      desc: km + ' km mulai sangat pelan, naik bertahap tiap 3–4 km; ' + last + ' km terakhir mendekati threshold' + gk('T', paces) + '. Ciri khas kelompok Kenya: selesai lebih cepat dari mulai.' };
+  }
+  function kTrack(wk, paces, goal, phase, n) {
+    var hard = Math.max(4, Math.min(12, wk * 0.09));
+    var key, rep, rec, title;
+    if (phase === 'build') {
+      key = '10K'; rep = n % 2 ? 2 : 1; rec = rep === 1 ? '1 mnt jog' : '90 dtk jog'; title = 'Track: daya tahan cepat';
+    } else if (goal === '5k') { key = '5K'; rep = n % 2 ? 0.4 : 1; rec = rep < 1 ? '200 m jog' : '2 mnt jog'; title = 'Track spesifik 5K';
+    } else if (goal === '10k') { key = '10K'; rep = n % 2 ? 1 : 2; rec = '60–90 dtk jog'; title = 'Track spesifik 10K';
+    } else if (goal === 'half') { key = 'HM'; rep = n % 2 ? 3 : 2; rec = '400 m float (jog cukup cepat)'; title = 'Specific endurance HM';
+    } else { key = 'M'; rep = n % 2 ? 5 : 3; rec = '1 km float sedikit lebih lambat dari M'; title = 'Specific endurance marathon'; hard = Math.max(6, Math.min(16, wk * 0.18)); }
+    var reps = Math.max(3, Math.round(hard / rep));
+    var work = round1(reps * rep);
+    var recKm = rec.indexOf('1 km') === 0 ? (reps - 1) : reps * 0.25;
+    return { type: 'Q', title: title, km: round1(WU + CD + work + recKm), hardKm: key === 'M' ? round1(work / 2) : work, zone: 'Spesifik', rpe: key === 'M' ? '6–7' : '7–8',
+      desc: 'Pemanasan ' + WU + ' km + strides. ' + reps + '×' + String(rep).replace('.', ',') + ' km @ pace ' + key + gk(key, paces) + ', ' + rec + '. Pemulihan sengaja pendek (gaya Canova): volume besar di sekitar pace lomba. Pendinginan ' + CD + ' km.' };
+  }
+  function kTempo(wk, paces, goal, phase) {
+    var key = goal === 'marathon' && phase === 'peak' ? 'M' : 'HM';
+    var km = round1(Math.max(5, Math.min(key === 'M' ? 18 : 12, wk * (key === 'M' ? 0.2 : 0.1))));
+    return { type: 'Q', title: 'Tempo', km: round1(WU + CD + km), hardKm: key === 'M' ? round1(km / 2) : km, zone: key === 'M' ? 'M pace' : 'Z3–Z4', rpe: key === 'M' ? '5–6' : '6–7',
+      desc: 'Pemanasan ' + WU + ' km. Tempo kontinu ' + km + ' km @ pace ' + key + gk(key, paces) + ', biasanya di jalan tanah bergelombang. Mulai terkontrol, jangan lebih cepat dari target. Pendinginan ' + CD + ' km.' };
+  }
+  function kLong(km, phase, goal, paces, cutback) {
+    if (cutback || phase === 'taper') return Object.assign(longRun(km, phase, goal, paces, 0), { title: 'Long run santai' });
+    var fast = round1(km * (phase === 'base' ? 0.15 : phase === 'build' ? 0.2 : 0.3));
+    var key = goal === 'marathon' || goal === 'half' ? 'M' : 'HM';
+    return { type: 'L', title: 'Long run progresif', km: km, hardKm: round1(fast * (key === 'M' ? 0.5 : 0.8)), zone: 'Z1 → ' + (key === 'M' ? 'M' : 'Z3'), rpe: '3 → 6',
+      desc: km + ' km: mulai jauh lebih pelan dari easy, naik bertahap, ' + fast + ' km terakhir @ pace ' + key + gk(key, paces) + '. Long run ala Kenya: kelompok berangkat pelan, finis kencang. Latih minum & gel bila >75 mnt.' };
+  }
+  function kenyaSession(role, ctx, longKm) {
+    var p = ctx.phase, g = ctx.goal, wk = ctx.weekKm, pc = ctx.paces, n = ctx.weekInPhase;
+    if (role === 'L') return kLong(longKm, p, g, pc, ctx.cutback);
+    if (ctx.cutback || p === 'taper') return qualitySession(role, ctx);
+    if (role === 'Q') return p === 'base' ? kFartlek(wk, pc) : kTrack(wk, pc, g, p, n);
+    // Q2: hari kunci kedua
+    if (p === 'base') return n % 2 ? kProgression(wk, pc) : kFartlek(wk * 0.8, pc);
+    return p === 'build' && n % 2 ? kProgression(wk, pc) : kTempo(wk, pc, g, p);
+  }
+
   /** Susun 7 hari untuk satu minggu. v: { km, cutback, taper }. */
   function buildWeek(o, i, v, phase, weekInPhase, isRaceWeek) {
     var goal = GOALS[o.goal];
@@ -271,12 +330,13 @@
     slots.forEach(function (dow) {
       var role = roles[dow];
       var sess;
-      if (role === 'L') sess = longRun(longKm, phase, o.goal, paces, weekInPhase);
-      else if (role === 'Q' || role === 'Q2') sess = qualitySession(role, ctx);
+      var kenya = o.style === 'kenya';
+      if (role === 'L') sess = kenya ? kenyaSession('L', ctx, longKm) : longRun(longKm, phase, o.goal, paces, weekInPhase);
+      else if (role === 'Q' || role === 'Q2') sess = kenya ? kenyaSession(role, ctx) : qualitySession(role, ctx);
       else return;
       // sesi kualitas pada program 3 hari: hanya satu, bergantian T / I saat build-peak
       if (nDays === 3 && role === 'Q' && (phase === 'build' || phase === 'peak') && weekInPhase % 2 === 1 && !v.cutback) {
-        sess = qualitySession('Q2', ctx);
+        sess = o.style === 'kenya' ? kenyaSession('Q2', ctx) : qualitySession('Q2', ctx);
       }
       assigned[dow] = sess;
       used += sess.km;
@@ -286,8 +346,20 @@
     easySlots.forEach(function (d, k) {
       // easy run tidak boleh menyaingi long run; lebih baik volume sedikit di bawah target
       var km = round1(Math.max(3, Math.min(remaining / easySlots.length, Math.max(longKm * 0.7, 5))));
-      assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
+      if (o.style === 'kenya') {
+        assigned[d] = k === 0 && easySlots.length >= 2 && phase !== 'taper' ? strides(km, paces) : kRecovery(km, paces);
+        if (o.level === 'advanced' && km >= 12) assigned[d].desc += ' Opsional gaya Kenya: pecah jadi 2 lari (pagi ' + round1(km * 0.6) + ' km + sore ' + round1(km * 0.4) + ' km).';
+      } else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
     });
+
+    // Gaya Kenya punya 3 hari kunci; pada volume kecil porsi keras bisa melewati ~25%.
+    // Turunkan hari kunci kedua bertahap: tempo/fartlek → progression → easy + strides.
+    if (o.style === 'kenya' && !isRaceWeek) {
+      var hardOf = function () { var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; }); return t > 0 ? h / t : 0; };
+      var q2 = slots.find(function (d) { return roles[d] === 'Q2'; });
+      if (q2 !== undefined && hardOf() > 0.25 && assigned[q2].title !== 'Progression run') assigned[q2] = kProgression(weekKm, paces);
+      if (q2 !== undefined && hardOf() > 0.25) assigned[q2] = strides(assigned[q2].km, paces);
+    }
 
     Object.keys(assigned).forEach(function (dow) {
       days[dow] = Object.assign({ dow: Number(dow) }, assigned[dow]);
