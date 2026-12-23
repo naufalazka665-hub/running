@@ -569,7 +569,7 @@
   function downloadICS(weeks, filename, label) {
     var events = SC.toEvents(weeks, currentPaces(), TODAY);
     if (!events.length) { toast('Tidak ada sesi tersisa untuk ' + label + '.'); return; }
-    var ics = SC.buildICS(events, { time: schedTime(), name: 'Lintasan · ' + P.GOALS[state.plan.opts.goal].label });
+    var ics = SC.buildICS(events, { time: schedTime(), name: 'Weekly Schedule Run · ' + P.GOALS[state.plan.opts.goal].label });
     var url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     var a = document.createElement('a');
     a.href = url; a.download = filename;
@@ -907,7 +907,7 @@
       p = CL.resetPassword(email).then(function () { done({ text: 'Tautan reset password dikirim ke ' + email + '.' }); });
     } else if (accountMode === 'signup') {
       p = CL.signUp(email, pass).then(function (r) {
-        if (r.needsConfirm) { accountMode = 'signin'; done({ text: 'Akun dibuat. Buka email dari Lintasan untuk konfirmasi, lalu masuk di sini.' }); }
+        if (r.needsConfirm) { accountMode = 'signin'; done({ text: 'Akun dibuat. Buka email dari Weekly Schedule Run untuk konfirmasi, lalu masuk di sini.' }); }
         else return afterSignIn('Akun dibuat dan Anda sudah masuk.');
       });
     } else {
@@ -1012,7 +1012,7 @@
     if (!ST.connected()) {
       box.innerHTML =
         '<ol class="steps small">' +
-        '<li>Buka <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> dan buat aplikasi (nama bebas, mis. "Lintasan pribadi").</li>' +
+        '<li>Buka <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> dan buat aplikasi (nama bebas, mis. "Weekly Schedule Run pribadi").</li>' +
         '<li>Isi <b>Authorization Callback Domain</b> dengan <code>' + esc(location.hostname) + '</code>.</li>' +
         '<li>Salin <b>Client ID</b> dan <b>Client Secret</b> ke sini, lalu hubungkan.</li></ol>' +
         '<form id="strava-form" class="fields">' +
@@ -1251,18 +1251,18 @@
     var enabled = CL && CL.enabled();
     var html = '';
     if (!enabled) {
-      html = '<div class="msg intro"><b>Coach AI belum aktif di situs ini.</b><p>Fitur ini membutuhkan akun Lintasan (Supabase) yang terkonfigurasi.</p></div>';
+      html = '<div class="msg intro"><b>Coach AI belum aktif di situs ini.</b><p>Fitur ini membutuhkan akun Weekly Schedule Run (Supabase) yang terkonfigurasi.</p></div>';
     } else if (!u) {
       html = '<div class="msg intro"><b>Masuk untuk mengobrol dengan Coach AI.</b><p>Coach memakai data latihan di akun Anda agar sarannya personal.</p><p><button type="button" class="btn sm" data-go="account">Masuk / buat akun</button></p></div>';
     } else if (!chat.turns.length) {
-      html = '<div class="msg intro"><span class="who">Coach Lintasan</span><p>Halo! Saya sudah melihat profil, jadwal minggu ini, dan log latihan Anda. Mau bahas apa? Pilih salah satu pertanyaan di bawah atau tulis sendiri.</p></div>';
+      html = '<div class="msg intro"><span class="who">Coach</span><p>Halo! Saya sudah melihat profil, jadwal minggu ini, dan log latihan Anda. Mau bahas apa? Pilih salah satu pertanyaan di bawah atau tulis sendiri.</p></div>';
     }
     html += chat.turns.map(function (t) {
       return t.role === 'user'
         ? '<div class="msg user">' + esc(t.content).replace(/\n/g, '<br>') + '</div>'
-        : '<div class="msg coach"><span class="who">Coach Lintasan</span>' + mdToHtml(t.content) + '</div>';
+        : '<div class="msg coach"><span class="who">Coach</span>' + mdToHtml(t.content) + '</div>';
     }).join('');
-    if (chatBusy) html += '<div class="msg coach"><span class="who">Coach Lintasan</span><span class="typing" aria-label="Coach sedang menulis"><i></i><i></i><i></i></span></div>';
+    if (chatBusy) html += '<div class="msg coach"><span class="who">Coach</span><span class="typing" aria-label="Coach sedang menulis"><i></i><i></i><i></i></span></div>';
     if (chat.error) html += '<div class="msg err" role="alert">' + esc(chat.error) + '</div>';
     logEl.innerHTML = html;
     logEl.scrollTop = logEl.scrollHeight;
@@ -1380,7 +1380,7 @@
         save(); renderAll();
         $('data-msg').textContent = 'Data berhasil diimpor: ' + state.logs.length + ' sesi.';
       } catch (err) {
-        $('data-msg').textContent = 'File tidak dikenali. Gunakan file hasil "Ekspor JSON" dari Lintasan.';
+        $('data-msg').textContent = 'File tidak dikenali. Gunakan file hasil "Ekspor JSON" dari Weekly Schedule Run.';
       }
     };
     fr.readAsText(file);

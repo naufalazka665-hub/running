@@ -1,4 +1,4 @@
-/* Lintasan — konsep tata letak: lintasan atletik biru; garis lane jadi motif pemisah, angka split memakai font mono. */
+/* Weekly Schedule Run — konsep tata letak: lintasan atletik biru; garis lane jadi motif pemisah, angka split memakai font mono. */
 :root {
   --bg: #eef2f8;
   --surface: #ffffff;
@@ -69,7 +69,8 @@ a { color: var(--track); }
 .top-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 24px; min-height: 60px; flex-wrap: wrap; }
 .brand { display: flex; align-items: baseline; gap: 10px; padding-block: 10px; }
 .brand-name { font-family: var(--f-display); font-size: 1.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-style: italic; }
-.brand-sub { font-size: 0.8rem; opacity: 0.85; }
+.brand-name { white-space: nowrap; }
+.brand-sub { font-size: 0.8rem; opacity: 0.85; display: none; }
 .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-left: auto; min-width: 0; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
@@ -350,10 +351,15 @@ details ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
 .ask-coach { margin-top: 4px; }
 
 @media (max-width: 1240px) and (min-width: 601px) {
-  .brand-sub { display: none; }
   .top-inner { flex-wrap: nowrap; gap: 16px; }
   .tab { padding-inline: 10px; }
 }
+@media (max-width: 1060px) and (min-width: 601px) {
+  .brand-name { font-size: 1.35rem; }
+  .top-inner { gap: 12px; }
+  .tab { padding-inline: 8px; font-size: 0.9rem; }
+}
+@media (max-width: 380px) { .brand-name { font-size: 1.5rem; } }
 
 /* ---------- Jadwal mingguan ---------- */
 .sch-nav { display: flex; gap: 6px; align-items: center; }
@@ -387,3 +393,4 @@ details ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
 }
 #sch-tiles .tile b { white-space: nowrap; }
 @media (max-width: 600px) { #sch-tiles .tile b { font-size: 1.25rem; } }
+.account-btn { flex-shrink: 0; }

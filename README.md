@@ -1,4 +1,4 @@
-# Lintasan: run coach berbasis sport science
+# Weekly Schedule Run: run coach berbasis sport science
 
 Website statis (HTML/CSS/JS murni, tanpa build dan tanpa server) untuk **merencanakan latihan lari** dan berfungsi sebagai **coach harian**. Semua saran diturunkan dari literatur sport science dan bisa ditelusuri ke referensinya.
 
@@ -45,7 +45,7 @@ Sisa rencana dihitung ulang dari volume baru (naik maks 10%/minggu, fase & mingg
 ### Impor otomatis Strava & Garmin
 - **Strava (otomatis):** hubungkan sekali di tab Log, lalu setiap kali aplikasi dibuka, lari baru disinkronkan sebelum review mingguan berjalan. Garmin, Coros, Suunto, dan Apple Watch ikut masuk bila jamnya tersinkron ke Strava.
   1. Buat aplikasi di <https://www.strava.com/settings/api>.
-  2. Isi *Authorization Callback Domain* dengan domain tempat Lintasan di-host (mis. `username.github.io` atau `localhost`).
+  2. Isi *Authorization Callback Domain* dengan domain tempat Weekly Schedule Run di-host (mis. `username.github.io` atau `localhost`).
   3. Masukkan Client ID & Client Secret di tab Log → Hubungkan Strava.
   - Tanpa server, Client Secret disimpan di browser Anda. Ini wajar untuk pemakaian pribadi; untuk aplikasi multi-pengguna, pindahkan penukaran token ke server.
   - Hanya berjalan di halaman yang di-host (GitHub Pages/localhost), tidak dari file yang dibuka langsung.
@@ -60,7 +60,7 @@ Pelari bisa membuat akun (email + password) agar profil, rencana, log, dan cek k
 - **Local-first:** data tetap tersimpan di browser (cepat, bisa offline), lalu disalin otomatis ke akun ±1 detik setelah setiap perubahan. Kalau sedang offline, sinkron diulang saat koneksi kembali.
 - **Gabung data saat masuk:** perangkat baru langsung memakai data akun. Kalau perangkat ini dan akun sama-sama berisi data, log digabung, sedangkan profil & rencana diambil dari versi terbaru. Log yang dihapus tidak hidup lagi.
 - **Keluar** menghapus data dari perangkat itu (aman di akun). Cocok untuk perangkat bersama.
-- **Keamanan:** setiap pelari hanya bisa membaca & menulis datanya sendiri (Row Level Security di database). Password dikelola Supabase Auth, tidak pernah disimpan oleh Lintasan.
+- **Keamanan:** setiap pelari hanya bisa membaca & menulis datanya sendiri (Row Level Security di database). Password dikelola Supabase Auth, tidak pernah disimpan oleh Weekly Schedule Run.
 - Token Strava sengaja **tidak** ikut ke akun (tetap per perangkat), karena berisi Client Secret.
 
 **Status:** sudah aktif di proyek Supabase `lintasan` (`hybqzlactjhnsxldrsxz`, region Singapore). Skema & RLS sudah diterapkan dan diuji; `js/config.js` sudah terisi.
@@ -75,7 +75,7 @@ Pelari bisa membuat akun (email + password) agar profil, rencana, log, dan cek k
 Catatan: layanan email bawaan Supabase dibatasi beberapa email per jam. Kalau pengguna sudah banyak, pasang SMTP sendiri (*Authentication → SMTP Settings*). Nama menu di dashboard Supabase bisa sedikit berbeda antar versi.
 
 ### Coach AI (Claude)
-Tab **Coach AI** adalah pelatih yang bisa diajak ngobrol. Coach menjawab berdasarkan data pelari dan pustaka sains Lintasan.
+Tab **Coach AI** adalah pelatih yang bisa diajak ngobrol. Coach menjawab berdasarkan data pelari dan pustaka sains Weekly Schedule Run.
 
 - **Model:** Claude Opus 5.5 (`claude-opus-5-5`, effort `medium`) dengan `fallbacks: "default"`: bila sebuah permintaan ditolak classifier keamanan, API mencoba ulang di model fallback yang direkomendasikan Anthropic.
 - **Konteks yang dikirim saat bertanya:** profil, VDOT & pace, rencana dan jadwal minggu ini (setelah penyesuaian), log 21 hari, beban & distribusi intensitas, cek kesiapan hari ini, dan review mingguan terakhir. Tidak ada email/ID akun di dalamnya.
@@ -134,4 +134,4 @@ tests/              node:test
 
 ## Batasan
 
-Lintasan adalah alat edukasi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Rumus HRmax berbasis usia meleset ±10 bpm; ACWR bukan prediktor cedera yang valid; "Tanya coach" adalah pencarian kata kunci, bukan AI generatif.
+Weekly Schedule Run adalah alat edukasi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Rumus HRmax berbasis usia meleset ±10 bpm; ACWR bukan prediktor cedera yang valid; "Tanya coach" adalah pencarian kata kunci, bukan AI generatif.

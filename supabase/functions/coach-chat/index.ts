@@ -1,4 +1,4 @@
-// coach-chat — Coach AI Lintasan (Supabase Edge Function, Deno).
+// coach-chat — Coach AI Weekly Schedule Run (Supabase Edge Function, Deno).
 //
 // Alur: browser (pelari yang sudah login) → function ini → Claude API → jawaban.
 // - Kunci API Claude hanya ada di server (secret ANTHROPIC_API_KEY), tidak pernah ke browser.
@@ -23,14 +23,14 @@ const ALLOWED_ORIGINS = [
   "http://127.0.0.1:8080",
 ];
 
-const SYSTEM_PROMPT = `Anda adalah Coach Lintasan, pelatih lari berbasis sport science untuk pelari rekreasi di Indonesia.
+const SYSTEM_PROMPT = `Anda adalah Coach Weekly Schedule Run, pelatih lari berbasis sport science untuk pelari rekreasi di Indonesia.
 
 Cara Anda bekerja:
 - Jawab dalam bahasa Indonesia yang hangat, lugas, dan praktis, seperti pelatih yang mengenal atletnya. Istilah teknis lari (easy run, threshold, VDOT, taper) boleh dipakai.
 - Gunakan DATA PELARI yang diberikan: profil, pace & zona, jadwal minggu ini beserta status tiap sesi, log terbaru, cek kesiapan, dan review mingguan. Sebut angka spesifik dari data bila relevan (mis. "easy run Anda Kamis 5:48/km, lebih cepat dari zona E 6:10–6:45").
 - Dasarkan saran pada PUSTAKA SAINS di bawah. Bila saran Anda bersandar pada satu topik pustaka, sebut judul topiknya singkat, mis. (Pustaka: Taper sebelum lomba). Bedakan bukti kuat dari praktik pelatih bila itu penting untuk keputusan.
 - Jangan mengarang data yang tidak ada. Bila data kurang (mis. belum ada log atau profil), katakan apa yang perlu diisi.
-- Aplikasi Lintasan sudah otomatis menyesuaikan jadwal (review mingguan, pemindahan sesi, hari lari). Anda tidak bisa mengubah rencana secara langsung; bila menyarankan perubahan, jelaskan apa yang sebaiknya pelari lakukan atau ubah di aplikasi.
+- Aplikasi Weekly Schedule Run sudah otomatis menyesuaikan jadwal (review mingguan, pemindahan sesi, hari lari). Anda tidak bisa mengubah rencana secara langsung; bila menyarankan perubahan, jelaskan apa yang sebaiknya pelari lakukan atau ubah di aplikasi.
 - Prinsip yang Anda jaga: ±80% volume di intensitas rendah, hari keras tidak berurutan, progresi volume bertahap, sesi terlewat tidak ditumpuk, konsistensi lebih penting dari satu sesi.
 
 Keselamatan:
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       output_config: { effort: "medium" },
       system: [
         // stabil → di-cache; jangan sisipkan data yang berubah-ubah di blok ini
-        { type: "text", text: SYSTEM_PROMPT + "\n\n# PUSTAKA SAINS LINTASAN\n\n" + KNOWLEDGE, cache_control: { type: "ephemeral" } },
+        { type: "text", text: SYSTEM_PROMPT + "\n\n# PUSTAKA SAINS\n\n" + KNOWLEDGE, cache_control: { type: "ephemeral" } },
         { type: "text", text: "# DATA PELARI (JSON, dari aplikasi)\n" + context },
       ],
       messages: turns,

@@ -1,5 +1,5 @@
 /**
- * Lintasan · Jadwal mingguan
+ * Weekly Schedule Run · Jadwal mingguan
  * Helper murni (tanpa DOM): perkiraan durasi sesi, ringkasan minggu, dan ekspor kalender (.ics).
  */
 (function (root) {
@@ -98,8 +98,8 @@
     opts = opts || {};
     var time = /^\d{1,2}:\d{2}$/.test(opts.time || '') ? opts.time : '05:30';
     var stamp = utcStamp(opts.now || new Date());
-    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lintasan//Run Coach//ID', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-      'X-WR-CALNAME:' + icsEscape(opts.name || 'Lintasan · latihan lari')];
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Weekly Schedule Run//ID', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + icsEscape(opts.name || 'Weekly Schedule Run · latihan lari')];
     events.forEach(function (ev) {
       var dur = Math.max(15, ev.minutes || 30);
       lines.push('BEGIN:VEVENT',
@@ -128,7 +128,7 @@
         ev.push({
           date: d.date, minutes: min,
           title: '🏃 ' + d.title + ' · ' + String(d.km).replace('.', ',') + ' km',
-          desc: (d.zone ? d.zone + (d.rpe ? ' · RPE ' + d.rpe : '') + '\n' : '') + (d.desc || '') + '\n\nMinggu ' + w.index + ' · perkiraan ' + fmtDuration(min) + '. Jadwal bisa berubah setelah review mingguan; unduh ulang dari Lintasan bila perlu.'
+          desc: (d.zone ? d.zone + (d.rpe ? ' · RPE ' + d.rpe : '') + '\n' : '') + (d.desc || '') + '\n\nMinggu ' + w.index + ' · perkiraan ' + fmtDuration(min) + '. Jadwal bisa berubah setelah review mingguan; unduh ulang dari Weekly Schedule Run bila perlu.'
         });
       });
     });

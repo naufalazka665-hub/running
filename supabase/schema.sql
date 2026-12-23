@@ -1,4 +1,4 @@
--- Lintasan: skema database untuk akun pelari.
+-- Weekly Schedule Run: skema database untuk akun pelari.
 -- Sudah diterapkan ke proyek Supabase "lintasan" sebagai dua migrasi:
 --   create_runner_data_table, runner_data_rls_policies.
 -- Untuk proyek baru: Supabase → SQL Editor → tempel file ini → Run.

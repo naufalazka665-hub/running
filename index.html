@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lintasan Run Coach</title>
+<title>Weekly Schedule Run</title>
 <meta name="description" content="Perencana latihan dan pelatih lari berbasis sport science: VDOT, zona HR, periodisasi, readiness harian, dan analisis beban.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <body>
 <header class="top">
   <div class="top-inner">
-    <div class="brand"><span class="brand-name">Lintasan</span><span class="brand-sub">Run coach berbasis sport science</span></div>
+    <div class="brand"><span class="brand-name">Weekly Schedule Run</span><span class="brand-sub">Run coach berbasis sport science</span></div>
     <nav class="tabs" role="tablist" aria-label="Bagian">
       <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Hari ini</button>
       <button class="tab" role="tab" id="tab-schedule" data-view="schedule" aria-selected="false">Jadwal</button>
@@ -234,7 +234,7 @@
           <p class="hint" id="import-msg"></p>
           <details class="small"><summary>Cara menghubungkan Garmin</summary>
             <ul>
-              <li><b>Otomatis (disarankan):</b> di aplikasi Garmin Connect buka Pengaturan → Aplikasi Terhubung → Strava. Semua lari dari jam Garmin akan masuk ke Strava, lalu ke Lintasan.</li>
+              <li><b>Otomatis (disarankan):</b> di aplikasi Garmin Connect buka Pengaturan → Aplikasi Terhubung → Strava. Semua lari dari jam Garmin akan masuk ke Strava, lalu ke Weekly Schedule Run.</li>
               <li><b>Manual:</b> garminconnect.com → Aktivitas → Semua Aktivitas → Ekspor CSV, lalu impor di sini.</li>
               <li>API resmi Garmin Connect hanya dibuka untuk mitra bisnis yang disetujui Garmin, jadi tidak bisa dipakai langsung oleh aplikasi pribadi.</li>
             </ul>
@@ -358,7 +358,7 @@
   <section class="view" id="view-coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
     <div class="view-head">
       <div><p class="label">Claude · berbasis pustaka sains &amp; data Anda</p><h2>Coach AI</h2></div>
-      <p class="muted">Tanya apa saja tentang latihan Anda. Coach membaca profil, jadwal minggu ini, log 3 minggu terakhir, cek kesiapan, dan review mingguan, lalu menjawab berdasarkan pustaka sains Lintasan.</p>
+      <p class="muted">Tanya apa saja tentang latihan Anda. Coach membaca profil, jadwal minggu ini, log 3 minggu terakhir, cek kesiapan, dan review mingguan, lalu menjawab berdasarkan pustaka sains Weekly Schedule Run.</p>
     </div>
     <div class="coach-wrap">
       <div class="panel chat">
@@ -374,7 +374,7 @@
       <aside class="panel coach-side">
         <h3>Yang dilihat coach</h3>
         <ul class="small" id="coach-sees"></ul>
-        <p class="hint">Data dikirim hanya saat Anda bertanya, tidak disimpan oleh server Lintasan. Coach AI bukan dokter: untuk nyeri tajam, nyeri dada, pingsan, atau demam, berhenti berlatih dan periksakan diri.</p>
+        <p class="hint">Data dikirim hanya saat Anda bertanya, tidak disimpan oleh server Weekly Schedule Run. Coach AI bukan dokter: untuk nyeri tajam, nyeri dada, pingsan, atau demam, berhenti berlatih dan periksakan diri.</p>
       </aside>
     </div>
   </section>
@@ -383,13 +383,13 @@
   <section class="view" id="view-account" role="region" aria-label="Akun" hidden>
     <div class="view-head">
       <div><p class="label">Satu akun, semua perangkat</p><h2>Akun pelari</h2></div>
-      <p class="muted">Dengan akun, profil, rencana, dan log Anda tersimpan di cloud. Buka Lintasan di HP atau laptop mana pun, masuk, dan semua data langsung ada. Tanpa akun, data hanya tersimpan di browser ini.</p>
+      <p class="muted">Dengan akun, profil, rencana, dan log Anda tersimpan di cloud. Buka Weekly Schedule Run di HP atau laptop mana pun, masuk, dan semua data langsung ada. Tanpa akun, data hanya tersimpan di browser ini.</p>
     </div>
     <div class="panel account-panel" id="account-box"></div>
   </section>
 
   <p class="toast" id="toast" role="status" hidden></p>
-  <p class="disclaimer">Lintasan adalah alat edukasi dan perencanaan, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
+  <p class="disclaimer">Weekly Schedule Run adalah alat edukasi dan perencanaan, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
 </main>
 
 <script src="js/config.js"></script>

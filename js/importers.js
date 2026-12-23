@@ -1,6 +1,6 @@
 /*
  * importers.js — ubah aktivitas dari Strava (API / CSV ekspor) dan Garmin Connect (CSV)
- * serta file GPX/TCX menjadi entri log Lintasan. Fungsi murni, tanpa DOM, agar bisa diuji di Node.
+ * serta file GPX/TCX menjadi entri log Weekly Schedule Run. Fungsi murni, tanpa DOM, agar bisa diuji di Node.
  *
  * Entri log: { id, date, type, km, minutes, seconds, rpe, rpeEst, hr, notes, source, extId }
  * - rpeEst = true bila RPE ditaksir (dari HR atau pace), bukan diisi pelari. Pelari bisa mengoreksinya.
