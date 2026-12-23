@@ -11,6 +11,7 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | Bagian | Isi | Dasar ilmiah |
 |---|---|---|
 | **Hari ini** | Sesi hari ini, cek kesiapan pagi (tidur, nyeri otot, stres, mood, HR istirahat, nyeri, sakit) → sesi otomatis disesuaikan; analisis beban & insight coach | Kuesioner wellness (Hooper 1995, McLean 2010), Meeusen 2013 |
+| **Jadwal** | Kalender Senin–Minggu per minggu (geser ‹ ›): jenis sesi, km, perkiraan durasi dari pace VDOT, zona & RPE, status (selesai/dipindah/terlewat). Ekspor .ics ke Google Calendar/Apple/Outlook pada jam lari pilihan | Daniels 2014 (pace), Seiler 2010 (distribusi intensitas) |
 | **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
 | **Log** | Catat sesi dengan session-RPE; grafik km & beban 8 minggu | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
@@ -118,6 +119,7 @@ js/science.js       rumus murni: VDOT, pace, HR, sRPE, monotony, ACWR
 js/plan.js          generator rencana berperiodisasi
 js/coach.js         readiness, penyesuaian sesi, analisis log
 js/knowledge.js     pustaka materi + pencarian
+js/schedule.js      jadwal mingguan: perkiraan durasi, ringkasan minggu, ekspor kalender .ics
 js/importers.js     parser Strava/Garmin CSV, Strava API, GPX, TCX + taksiran RPE & dedup
 js/strava.js        OAuth & sinkron Strava dari browser
 js/sync.js          akun (Supabase Auth), sinkron cloud, logika gabung data, panggilan Coach AI

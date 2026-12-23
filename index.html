@@ -16,6 +16,7 @@
     <div class="brand"><span class="brand-name">Lintasan</span><span class="brand-sub">Run coach berbasis sport science</span></div>
     <nav class="tabs" role="tablist" aria-label="Bagian">
       <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Hari ini</button>
+      <button class="tab" role="tab" id="tab-schedule" data-view="schedule" aria-selected="false">Jadwal</button>
       <button class="tab tab-ai" role="tab" id="tab-coach" data-view="coach" aria-selected="false">Coach AI</button>
       <button class="tab" role="tab" id="tab-plan" data-view="plan" aria-selected="false">Rencana</button>
       <button class="tab" role="tab" id="tab-log" data-view="log" aria-selected="false">Log</button>
@@ -109,6 +110,39 @@
       <div class="row"><button type="button" class="btn ghost sm" id="copy-week">Salin program minggu ini</button><span class="hint">Untuk catatan, kalender, atau WhatsApp.</span></div>
       <div id="this-week-notes"></div>
       <textarea id="copy-fallback" rows="8" readonly hidden aria-label="Teks program minggu ini"></textarea>
+    </div>
+  </section>
+
+  <!-- ================= JADWAL MINGGUAN ================= -->
+  <section class="view" id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden>
+    <div class="view-head">
+      <div>
+        <p class="label" id="sch-range"></p>
+        <h2 id="sch-title">Jadwal mingguan</h2>
+      </div>
+      <div class="sch-nav" role="group" aria-label="Pilih minggu">
+        <button type="button" class="btn ghost sm" id="sch-prev" aria-label="Minggu sebelumnya">‹</button>
+        <button type="button" class="btn ghost sm" id="sch-now">Minggu ini</button>
+        <button type="button" class="btn ghost sm" id="sch-next" aria-label="Minggu berikutnya">›</button>
+      </div>
+    </div>
+    <div id="sch-empty" hidden></div>
+    <div id="sch-body">
+      <div class="tiles" id="sch-tiles"></div>
+      <div class="sch-grid" id="sch-grid"></div>
+      <div id="sch-detail"></div>
+      <div id="sch-notes"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Masukkan ke kalender</h3><span class="hint">Google Calendar, Apple, Outlook</span></div>
+        <div class="row">
+          <label class="field sch-time"><span>Jam lari biasanya</span><input id="sch-time" type="time" value="05:30"></label>
+          <button type="button" class="btn sm" id="sch-ics-week">Unduh minggu ini (.ics)</button>
+          <button type="button" class="btn ghost sm" id="sch-ics-all">Unduh semua minggu tersisa</button>
+          <button type="button" class="btn ghost sm" id="sch-copy">Salin teks</button>
+        </div>
+        <p class="hint">Di Google Calendar: Setelan → Impor &amp; ekspor → pilih file .ics. Rencana menyesuaikan diri tiap minggu, jadi kalender yang sudah diimpor tidak ikut berubah; unduh ulang setelah review mingguan bila ada perubahan.</p>
+        <textarea id="sch-fallback" rows="8" readonly hidden aria-label="Teks jadwal minggu ini"></textarea>
+      </div>
     </div>
   </section>
 
@@ -363,6 +397,7 @@
 <script src="js/plan.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/knowledge.js"></script>
+<script src="js/schedule.js"></script>
 <script src="js/importers.js"></script>
 <script src="js/strava.js"></script>
 <script src="js/sync.js"></script>

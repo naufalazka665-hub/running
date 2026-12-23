@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, CL = window.Cloud;
+  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, CL = window.Cloud, SC = window.Schedule;
   var KEY = 'lintasan.v1';
   var $ = function (id) { return document.getElementById(id); };
   var TODAY = S.dayKey(new Date());
@@ -161,7 +161,7 @@
   function emptyState() { return { profile: null, plan: null, logs: [], readiness: {}, sample: false, ignoredExt: [], deletedLogIds: [] }; }
 
   // ---------- Navigasi ----------
-  var VIEWS = ['today', 'coach', 'plan', 'log', 'profile', 'library', 'account'];
+  var VIEWS = ['today', 'schedule', 'coach', 'plan', 'log', 'profile', 'library', 'account'];
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'today';
     VIEWS.forEach(function (v) {
@@ -225,10 +225,16 @@
       : st === 'elsewhere' ? '✓ ' + shortDay(d.doneOn)
       : STATUS_TAG[st] || '';
     var km = (st === 'done' || st === 'extra') && d.log ? Number(d.log.km) : d.km;
-    return '<button type="button" class="' + cls + '" data-date="' + esc(d.date || '') + '" data-week="' + opts.week + '" data-dow="' + d.dow + '">' +
-      '<span class="d">' + P.DAY_NAMES[d.dow] + (d.date ? ' ' + Number(d.date.slice(8)) : '') + '</span>' +
+    var rich = '';
+    if (opts.rich && d.type !== 'R') {
+      var min = (st === 'done' || st === 'extra') && d.log ? Math.round(Number(d.log.minutes) || 0) : SC.estimateMinutes(d, opts.paces);
+      rich = '<span class="m">' + (min ? (st === 'done' || st === 'extra' ? '' : '±') + SC.fmtDuration(min) : '') + '</span>' +
+        (d.zone && st !== 'extra' ? '<span class="z">' + esc(d.zone) + (d.rpe ? ' · RPE ' + esc(d.rpe) : '') + '</span>' : '');
+    }
+    return '<button type="button" class="' + cls + (opts.rich ? ' rich' : '') + '" data-date="' + esc(d.date || '') + '" data-week="' + opts.week + '" data-dow="' + d.dow + '"' + (opts.rich ? ' aria-pressed="false"' : '') + '>' +
+      '<span class="d">' + (opts.rich ? DAYS_LONG[(d.dow + 1) % 7] : P.DAY_NAMES[d.dow]) + (d.date ? ' ' + Number(d.date.slice(8)) : '') + '</span>' +
       '<span class="t">' + esc(d.title) + '</span>' +
-      '<span class="k">' + (km ? num(km) + ' km' : '–') + (tag ? ' <i class="tag">' + esc(tag) + '</i>' : '') + '</span></button>';
+      '<span class="k">' + (km ? num(km) + ' km' : '–') + (tag ? ' <i class="tag">' + esc(tag) + '</i>' : '') + '</span>' + rich + '</button>';
   }
 
   function dayDetail(d) {
@@ -380,11 +386,11 @@
     return lines.join('\n');
   }
 
-  function copyWeek(w, btn) {
+  function copyWeek(w, fallbackId) {
     var txt = weekText(w);
     var done = function () { toast('Program minggu ' + w.index + ' disalin.'); };
     var fallback = function () {
-      var ta = $('copy-fallback');
+      var ta = $(fallbackId || 'copy-fallback');
       ta.hidden = false; ta.value = txt; ta.focus(); ta.select();
       toast('Salin manual: teks sudah dipilih.');
     };
@@ -497,6 +503,103 @@
     $('this-week-notes').innerHTML = notes.length
       ? '<p class="label">Jadwal disesuaikan dengan log Anda</p><ul class="insights">' + notes.map(function (n) { return '<li class="insight info">' + esc(n) + '</li>'; }).join('') + '</ul>'
       : '';
+  }
+
+  // ---------- JADWAL MINGGUAN ----------
+  var schedWi = null; // null = ikuti minggu berjalan
+
+  function currentPaces() {
+    var vd = profileVdot(state.profile);
+    return vd ? S.trainingPaces(vd) : null;
+  }
+  function defaultSchedWi() {
+    var cur = weekIdxOf(TODAY);
+    if (cur >= 0) return cur;
+    return state.plan && TODAY < state.plan.weeks[0].days[0].date ? 0 : state.plan.weeks.length - 1;
+  }
+  function schedTime() {
+    var t = state.schedulePrefs && state.schedulePrefs.time;
+    return /^\d{2}:\d{2}$/.test(t || '') ? t : '05:30';
+  }
+
+  function renderSchedule() {
+    var has = !!(state.plan && state.plan.weeks.length);
+    $('sch-empty').hidden = has;
+    $('sch-body').hidden = !has;
+    ['sch-prev', 'sch-now', 'sch-next'].forEach(function (id) { $(id).hidden = !has; });
+    if (!has) {
+      $('sch-range').textContent = '';
+      $('sch-title').textContent = 'Jadwal mingguan';
+      $('sch-empty').innerHTML = '<div class="panel"><p>Belum ada rencana latihan. Susun rencana dulu; jadwal Senin–Minggu akan muncul di sini.</p><div><button type="button" class="btn sm" data-go="plan">Buat rencana</button></div></div>';
+      return;
+    }
+    var n = state.plan.weeks.length;
+    if (schedWi === null || schedWi >= n) schedWi = defaultSchedWi();
+    var wi = schedWi, w = weekView(wi), paces = currentPaces();
+    var cur = weekIdxOf(TODAY);
+    $('sch-range').textContent = fmtDate(w.days[0].date) + ' – ' + fmtDate(w.days[6].date) + ' ' + w.days[6].date.slice(0, 4) +
+      (wi === cur ? ' · minggu ini' : wi < cur ? ' · sudah lewat' : cur >= 0 ? ' · ' + (wi - cur) + ' minggu lagi' : '');
+    $('sch-title').textContent = 'Minggu ' + w.index + ' dari ' + n + ' · ' + PHASE_LABEL[w.phase] + (w.cutback ? ' (ringan)' : '');
+    $('sch-prev').disabled = wi <= 0;
+    $('sch-next').disabled = wi >= n - 1;
+    $('sch-now').disabled = wi === defaultSchedWi();
+
+    var sm = SC.summarize(w, paces);
+    $('sch-tiles').innerHTML = [
+      ['Target', num(w.totalKm) + ' km', w.days[0].date <= TODAY ? 'disesuaikan dengan log' : 'rencana'],
+      ['Sesi lari', String(sm.runs), sm.quality + ' sesi kualitas'],
+      ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–', 'sesi terpanjang'],
+      ['Waktu lari', '±' + SC.fmtDuration(sm.minutes), paces ? 'dari pace VDOT Anda' : 'perkiraan tanpa VDOT'],
+      ['Intensitas tinggi', w.hardPct + '%', 'target ≤ 20% volume']
+    ].map(function (t) { return '<div class="tile"><span class="label">' + t[0] + '</span><b>' + t[1] + '</b><span class="small">' + t[2] + '</span></div>'; }).join('');
+
+    $('sch-grid').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi, rich: true, paces: paces }); }).join('');
+    var pick = w.days.find(function (d) { return d.date === TODAY; }) || w.days.find(function (d) { return d.type !== 'R' && (!d.status || d.status === 'pending'); }) || w.days[0];
+    var btn = $('sch-grid').querySelector('[data-dow="' + pick.dow + '"]');
+    if (btn) btn.setAttribute('aria-pressed', 'true');
+    $('sch-detail').innerHTML = dayDetail(pick);
+    var notes = w.notes || [];
+    $('sch-notes').innerHTML = notes.length
+      ? '<p class="label">Jadwal disesuaikan dengan log Anda</p><ul class="insights">' + notes.map(function (x) { return '<li class="insight info">' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '';
+    $('sch-time').value = schedTime();
+    $('sch-fallback').hidden = true;
+  }
+
+  function downloadICS(weeks, filename, label) {
+    var events = SC.toEvents(weeks, currentPaces(), TODAY);
+    if (!events.length) { toast('Tidak ada sesi tersisa untuk ' + label + '.'); return; }
+    var ics = SC.buildICS(events, { time: schedTime(), name: 'Lintasan · ' + P.GOALS[state.plan.opts.goal].label });
+    var url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    toast(events.length + ' sesi disiapkan untuk kalender (' + label + ').');
+  }
+
+  function bindSchedule() {
+    bindWeek($('sch-grid'), $('sch-detail'));
+    $('sch-prev').addEventListener('click', function () { schedWi = Math.max(0, schedWi - 1); renderSchedule(); });
+    $('sch-next').addEventListener('click', function () { schedWi = Math.min(state.plan.weeks.length - 1, schedWi + 1); renderSchedule(); });
+    $('sch-now').addEventListener('click', function () { schedWi = null; renderSchedule(); });
+    $('sch-time').addEventListener('change', function () {
+      var v = $('sch-time').value;
+      if (!/^\d{2}:\d{2}$/.test(v)) return;
+      state.schedulePrefs = Object.assign({}, state.schedulePrefs, { time: v });
+      save('Jam lari disimpan: ' + v + '.');
+    });
+    $('sch-ics-week').addEventListener('click', function () {
+      var w = weekView(schedWi);
+      downloadICS([w], 'lintasan-minggu-' + w.index + '.ics', 'minggu ' + w.index);
+    });
+    $('sch-ics-all').addEventListener('click', function () {
+      var from = Math.max(0, weekIdxOf(TODAY));
+      var ws = [];
+      for (var i = from; i < state.plan.weeks.length; i++) ws.push(weekView(i));
+      downloadICS(ws, 'lintasan-rencana.ics', 'semua minggu tersisa');
+    });
+    $('sch-copy').addEventListener('click', function () { copyWeek(weekView(schedWi), 'sch-fallback'); });
   }
 
   // ---------- RENCANA ----------
@@ -613,7 +716,7 @@
     opts.startDate = P.startForRace(raceDate, weeks);
     var plan = P.generatePlan(opts);
     plan.opts.startDate = S.dayKey(opts.startDate);
-    state.plan = plan;
+    state.plan = plan; schedWi = null;
     leaveSample();
     save('Rencana tersimpan. Program akan ditinjau & disesuaikan otomatis tiap awal minggu.');
     renderAll();
@@ -1290,6 +1393,7 @@
     renderSaveState();
     renderAccount();
     renderToday();
+    renderSchedule();
     renderCoach();
     renderPlan();
     renderLog();
@@ -1360,6 +1464,7 @@
     });
 
     bindWeek($('this-week'), $('this-week-detail'));
+    bindSchedule();
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });
     $('p-long').addEventListener('change', function () { syncLongOptions(); });
