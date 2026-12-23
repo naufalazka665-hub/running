@@ -347,7 +347,7 @@
    */
   function generatePlan(opts) {
     var o = Object.assign({ goal: '10k', weeks: 12, currentKm: 20, days: 4, level: 'beginner', vdot: null, longDay: 6 }, opts);
-    o.weeks = Math.max(4, Math.min(24, Math.round(o.weeks)));
+    o.weeks = Math.max(2, Math.min(24, Math.round(o.weeks)));
     if (o.runDays && o.runDays.length) {
       // hari lari pilihan pelari menentukan jumlah hari; long run harus salah satunya
       o.runDays = o.runDays.map(Number).filter(function (d, i, a) { return d >= 0 && d <= 6 && a.indexOf(d) === i; }).sort(function (a, b) { return a - b; }).slice(0, 6);
@@ -641,6 +641,26 @@
     return S.addDays(mondayOf(raceDate), -(weeks - 1) * 7);
   }
 
+  // Minggu persiapan minimal yang disarankan per target (di bawah ini rencana tetap dibuat, dengan peringatan).
+  var MIN_WEEKS = { '5k': 6, '10k': 8, half: 10, marathon: 14 };
+  var MAX_WEEKS = 24;
+
+  /**
+   * Durasi rencana dari tanggal lomba: hitung minggu (Senin–Minggu) dari minggu ini sampai minggu lomba.
+   * >24 minggu: rencana dimulai 24 minggu sebelum lomba (sebelum itu cukup lari easy).
+   * <2 minggu: terlalu dekat untuk program (status 'too-close').
+   */
+  function planWindow(today, raceDate, goal) {
+    var weeksLeft = Math.round((mondayOf(raceDate) - mondayOf(today)) / (7 * 864e5)) + 1;
+    var res = { weeksLeft: weeksLeft, weeks: Math.min(MAX_WEEKS, weeksLeft), status: 'ok', minWeeks: MIN_WEEKS[goal] || 8 };
+    if (weeksLeft < 1) res.status = 'past';
+    else if (weeksLeft < 2) res.status = 'too-close';
+    else if (weeksLeft > MAX_WEEKS) res.status = 'later';
+    else if (weeksLeft < res.minWeeks) res.status = 'short';
+    res.start = res.weeks >= 1 ? startForRace(raceDate, res.weeks) : null;
+    return res;
+  }
+
   var api = {
     GOALS: GOALS,
     DAY_NAMES: DAY_NAMES,
@@ -654,7 +674,9 @@
     buildWeek: buildWeek,
     volumeCurve: volumeCurve,
     mondayOf: mondayOf,
-    startForRace: startForRace
+    startForRace: startForRace,
+    planWindow: planWindow,
+    MIN_WEEKS: MIN_WEEKS
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

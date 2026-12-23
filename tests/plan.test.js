@@ -80,3 +80,28 @@ test('volume minggu tidak melebihi target >20% kecuali sudah minimum 3 hari lari
     }
   }
 });
+
+test('planWindow: durasi dihitung dari minggu ini sampai minggu lomba', () => {
+  const t = new Date('2026-12-23T10:00:00'); // Rabu
+  const d = s => new Date(s + 'T12:00:00');
+  const w12 = P.planWindow(t, d('2027-03-14'), 'half');
+  assert.equal(w12.weeks, 12); assert.equal(w12.status, 'ok');
+  assert.equal(S.dayKey(w12.start), '2026-12-21'); // Senin minggu ini
+  assert.equal(P.planWindow(t, d('2027-01-03'), 'half').status, 'short');
+  assert.equal(P.planWindow(t, d('2026-12-27'), '10k').status, 'too-close');
+  assert.equal(P.planWindow(t, d('2026-12-01'), '10k').status, 'past');
+  const far = P.planWindow(t, d('2027-09-05'), 'marathon');
+  assert.equal(far.status, 'later'); assert.equal(far.weeks, 24);
+  assert.equal(S.dayKey(P.mondayOf(S.addDays(far.start, 23 * 7))), S.dayKey(P.mondayOf(d('2027-09-05'))));
+});
+
+test('rencana 2–3 minggu tetap berakhir di hari lomba', () => {
+  for (const goal of ['5k', 'half', 'marathon']) for (const weeks of [2, 3]) {
+    const race = '2027-01-' + (weeks === 2 ? '03' : '10');
+    const p = P.generatePlan({ goal, weeks, currentKm: 40, days: 5, level: 'intermediate', longDay: 6, startDate: '2026-12-21', raceDate: race, vdot: 50 });
+    assert.equal(p.weeks.length, weeks);
+    const raceDay = p.weeks.at(-1).days.find(x => x.type === 'RACE');
+    assert.ok(raceDay, goal + ' ' + weeks);
+    assert.equal(p.weeks.at(-1).phase, 'taper');
+  }
+});

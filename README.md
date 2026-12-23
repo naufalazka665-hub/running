@@ -12,7 +12,7 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 |---|---|---|
 | **Hari ini** | Sesi hari ini, cek kesiapan pagi (tidur, nyeri otot, stres, mood, HR istirahat, nyeri, sakit) → sesi otomatis disesuaikan; analisis beban & insight coach | Kuesioner wellness (Hooper 1995, McLean 2010), Meeusen 2013 |
 | **Jadwal** | Kalender Senin–Minggu per minggu (geser ‹ ›): jenis sesi, km, perkiraan durasi dari pace VDOT, zona & RPE, status (selesai/dipindah/terlewat). Ekspor .ics ke Google Calendar/Apple/Outlook pada jam lari pilihan | Daniels 2014 (pace), Seiler 2010 (distribusi intensitas) |
-| **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
+| **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu; durasi otomatis dari tanggal lomba (minggu ini s.d. minggu lomba, maks 24 minggu, peringatan bila terlalu singkat) | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
 | **Log** | Catat sesi dengan session-RPE; grafik km & beban 8 minggu | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
 | **Pustaka sains** | 15 topik (fisiologi, 80/20, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian "Tanya coach" | lihat `js/knowledge.js` |

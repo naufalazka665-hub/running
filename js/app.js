@@ -610,7 +610,7 @@
       : 'Isi hasil lomba di Profil agar setiap sesi menampilkan pace target. Tanpa itu, sesi memakai RPE & zona HR.';
     var o = state.plan && state.plan.opts;
     if (o) {
-      $('p-goal').value = o.goal; $('p-weeks').value = o.weeks; $('p-km').value = o.currentKm;
+      $('p-goal').value = o.goal; $('p-km').value = o.currentKm;
       $('p-level').value = o.level;
       setRunDays(o.runDays && o.runDays.length ? o.runDays : P.defaultRunDays(o.days, o.longDay), o.longDay);
       if (o.raceDate) $('p-date').value = o.raceDate;
@@ -619,6 +619,32 @@
       setRunDays([1, 3, 5, 6], 6);
     }
     $('plan-delete').hidden = !state.plan;
+    renderPlanWindow();
+  }
+
+  /** Durasi program dihitung dari tanggal lomba (minggu ini s.d. minggu lomba). */
+  function planWindowNow() {
+    var v = $('p-date').value;
+    if (!v) return null;
+    var race = new Date(v + 'T12:00:00');
+    return isNaN(race) ? null : P.planWindow(new Date(), race, $('p-goal').value);
+  }
+  function renderPlanWindow() {
+    var out = $('p-weeks'), msg = $('p-window-msg');
+    var w = planWindowNow();
+    msg.className = 'hint';
+    if (!w) { out.textContent = '–'; msg.textContent = 'Pilih tanggal lomba; jumlah minggu dihitung otomatis.'; return; }
+    var goal = P.GOALS[$('p-goal').value].label;
+    if (w.status === 'past') { out.textContent = '–'; msg.className = 'hint err'; msg.textContent = 'Tanggal lomba sudah lewat.'; return; }
+    if (w.status === 'too-close') { out.textContent = '–'; msg.className = 'hint err'; msg.textContent = 'Lomba minggu ini: terlalu dekat untuk program. Lari easy pendek, tidur cukup, dan jaga tetap segar.'; return; }
+    out.textContent = w.weeks + ' minggu';
+    var start = fmtDate(S.dayKey(w.start), true);
+    msg.textContent = w.status === 'later'
+      ? 'Lomba ' + w.weeksLeft + ' minggu lagi. Program ' + w.weeks + ' minggu mulai ' + start + '; sampai saat itu jaga base dengan lari easy 3–5×/minggu.'
+      : w.status === 'short'
+        ? 'Mulai ' + start + '. Hanya ' + w.weeks + ' minggu: untuk ' + goal + ' idealnya ≥' + w.minWeeks + ' minggu, jadi fokusnya menjaga kebugaran & taper, bukan membangun volume besar.'
+        : 'Mulai ' + start + ' sampai minggu lomba.';
+    if (w.status === 'short') msg.className = 'hint warn';
   }
 
   function planChart() {
@@ -706,14 +732,16 @@
     e.preventDefault();
     var raceDate = new Date($('p-date').value + 'T12:00:00');
     if (isNaN(raceDate)) return;
-    var weeks = Number($('p-weeks').value);
+    var win = planWindowNow();
+    if (!win || win.status === 'past' || win.status === 'too-close') { renderPlanWindow(); toast(win && win.status === 'past' ? 'Tanggal lomba sudah lewat.' : 'Lomba terlalu dekat untuk dibuatkan program.'); return; }
+    var weeks = win.weeks;
     var runDays = getRunDays();
     if (runDays.length < 3 || runDays.length > 6) { toast('Pilih 3–6 hari lari.'); return; }
     var opts = {
       goal: $('p-goal').value, weeks: weeks, currentKm: Number($('p-km').value), days: runDays.length, runDays: runDays,
       level: $('p-level').value, longDay: Number($('p-long').value), vdot: profileVdot(state.profile), raceDate: $('p-date').value
     };
-    opts.startDate = P.startForRace(raceDate, weeks);
+    opts.startDate = win.start;
     var plan = P.generatePlan(opts);
     plan.opts.startDate = S.dayKey(opts.startDate);
     state.plan = plan; schedWi = null;
@@ -1468,6 +1496,7 @@
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });
     $('p-long').addEventListener('change', function () { syncLongOptions(); });
+    ['p-date', 'p-goal'].forEach(function (id) { ['change', 'input'].forEach(function (ev) { $(id).addEventListener(ev, renderPlanWindow); }); });
     $('plan-delete').addEventListener('click', function () { state.plan = null; save(); renderAll(); });
     $('log-form').addEventListener('submit', onLogSubmit);
     $('l-rpe').addEventListener('input', updateRpe);

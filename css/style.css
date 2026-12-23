@@ -394,3 +394,9 @@ details ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
 #sch-tiles .tile b { white-space: nowrap; }
 @media (max-width: 600px) { #sch-tiles .tile b { font-size: 1.25rem; } }
 .account-btn { flex-shrink: 0; }
+
+/* Durasi program otomatis dari tanggal lomba */
+.weeks-out { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-2); font-family: var(--f-mono); font-weight: 600; }
+.hint.warn { color: var(--mod); font-weight: 600; }
+.hint.err { color: var(--hard); font-weight: 600; }
+#p-window-msg { margin: 4px 0 10px; }
