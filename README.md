@@ -11,8 +11,9 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | Bagian | Isi | Dasar ilmiah |
 |---|---|---|
 | **Minggu ini** (halaman utama) | Blok Senin–Minggu per minggu (geser ‹ ›): jenis sesi berwarna, km, perkiraan durasi, zona & RPE, status (selesai/dipindah/terlewat). Detail sesi, ringkasan minggu, laporan mingguan, cek kesiapan pagi (sesi hari ini disesuaikan), ekspor .ics ke Google Calendar | Daniels 2014, Seiler 2010, Hooper 1995, Meeusen 2013 |
+| **Riwayat** | Rekap lari terakhir (dibanding lari sejenis 4 minggu terakhir & sesi rencana), ringkasan 4/12 minggu/semua, km per minggu, performa terbaik 5K–marathon dari pace rata-rata, tren kebugaran (VDOT per bulan), analisis beban, rekap per minggu dengan blok harian | Daniels & Gilbert 1979, Foster 2001, Seiler 2010 |
 | **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu; durasi otomatis dari tanggal lomba (minggu ini s.d. minggu lomba, maks 24 minggu, peringatan bila terlalu singkat) | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
-| **Log** | Sinkron Strava, impor file, catat sesi dengan session-RPE; grafik km & beban 8 minggu; analisis beban (monotony, ACWR, distribusi intensitas) | Foster 2001 |
+| **Log** | Sinkron Strava, impor file, catat sesi dengan session-RPE; grafik km & beban 8 minggu; tabel semua sesi | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
 | **Pustaka sains** | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
@@ -88,6 +89,7 @@ js/plan.js          generator rencana berperiodisasi
 js/coach.js         readiness, penyesuaian sesi, analisis log
 js/knowledge.js     pustaka materi + pencarian
 js/schedule.js      jadwal mingguan: perkiraan durasi, ringkasan minggu, ekspor kalender .ics
+js/history.js       riwayat & performa: ringkasan periode, rekap mingguan, best effort, tren VDOT
 js/importers.js     parser Strava/Garmin CSV, Strava API, GPX, TCX + taksiran RPE & dedup
 js/strava.js        OAuth & sinkron Strava dari browser
 js/app.js           UI & penyimpanan

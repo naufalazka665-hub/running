@@ -16,6 +16,7 @@
     <div class="brand"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">Weekly Schedule Run</span></div>
     <nav class="tabs" role="tablist" aria-label="Bagian">
       <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Minggu ini</button>
+      <button class="tab" role="tab" id="tab-history" data-view="history" aria-selected="false">Riwayat</button>
       <button class="tab" role="tab" id="tab-plan" data-view="plan" aria-selected="false">Rencana</button>
       <button class="tab" role="tab" id="tab-log" data-view="log" aria-selected="false">Log</button>
       <button class="tab" role="tab" id="tab-profile" data-view="profile" aria-selected="false">Profil</button>
@@ -102,6 +103,52 @@
         <p class="hint">Google Calendar: Setelan → Impor &amp; ekspor → pilih file .ics. Kalender yang sudah diimpor tidak ikut berubah; unduh ulang setelah review mingguan.</p>
         <textarea id="sch-fallback" rows="8" readonly hidden aria-label="Teks jadwal minggu ini"></textarea>
       </details>
+    </div>
+  </section>
+
+  <!-- ================= RIWAYAT & PERFORMA ================= -->
+  <section class="view" id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <div class="week-head">
+      <div><p class="label">Overview performa</p><h2>Riwayat lari</h2></div>
+      <div class="seg" role="radiogroup" aria-label="Periode" id="hist-period">
+        <label><input type="radio" name="hist-p" value="4" checked><span>4 minggu</span></label>
+        <label><input type="radio" name="hist-p" value="12"><span>12 minggu</span></label>
+        <label><input type="radio" name="hist-p" value="0"><span>Semua</span></label>
+      </div>
+    </div>
+    <div id="hist-empty" hidden></div>
+    <div id="hist-body" class="hist">
+      <article class="recap" id="hist-last"></article>
+      <div class="stats stats-6" id="hist-stats"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Kilometer per minggu</h3><span class="hint" id="hist-chart-meta"></span></div>
+          <div class="chart-wrap" id="hist-chart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Performa terbaik</h3><span class="hint" id="hist-best-meta"></span></div>
+          <div class="table-wrap"><table id="hist-best"></table></div>
+          <p class="hint">Dihitung dari pace rata-rata satu lari dengan jarak mendekati (97–125%). Split terbaik di dalam lari panjang bisa lebih cepat.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Tren kebugaran</h3><span class="hint">VDOT tertinggi dari lari ≥3 km per bulan</span></div>
+        <div id="hist-fitness"></div>
+        <p class="hint">Lari latihan jarang usaha maksimal, jadi angka ini batas bawah kebugaran Anda. Yang penting arah trennya; lomba dan time trial memberi angka paling akurat.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Analisis beban</h3>
+          <span class="hint">Dari log 28 hari terakhir</span>
+        </div>
+        <div class="tiles" id="metric-tiles"></div>
+        <div id="dist-block"></div>
+        <ul class="insights" id="insights"></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Rekap per minggu</h3><span class="hint" id="hist-weeks-meta"></span></div>
+        <div class="hist-weeks" id="hist-weeks"></div>
+      </div>
     </div>
   </section>
 
@@ -235,15 +282,6 @@
       </div>
     </div>
     <div class="panel">
-      <div class="panel-head">
-        <h3>Analisis beban</h3>
-        <span class="hint">Dari log 28 hari terakhir</span>
-      </div>
-      <div class="tiles" id="metric-tiles"></div>
-      <div id="dist-block"></div>
-      <ul class="insights" id="insights"></ul>
-    </div>
-    <div class="panel">
       <div class="panel-head"><h3>Riwayat</h3><span class="hint" id="log-count"></span></div>
       <div class="table-wrap"><table id="log-table"></table></div>
     </div>
@@ -335,6 +373,7 @@
 <script src="js/coach.js"></script>
 <script src="js/knowledge.js"></script>
 <script src="js/schedule.js"></script>
+<script src="js/history.js"></script>
 <script src="js/importers.js"></script>
 <script src="js/strava.js"></script>
 <script src="js/app.js"></script>

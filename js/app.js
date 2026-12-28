@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, SC = window.Schedule;
+  var S = window.Science, P = window.Plan, C = window.Coach, K = window.Knowledge, I = window.Importers, ST = window.Strava, SC = window.Schedule, HI = window.History;
   var KEY = 'lintasan.v1';
   var $ = function (id) { return document.getElementById(id); };
   var TODAY = S.dayKey(new Date());
@@ -112,7 +112,7 @@
   function emptyState() { return { profile: null, plan: null, logs: [], readiness: {}, sample: false, ignoredExt: [], deletedLogIds: [] }; }
 
   // ---------- Navigasi ----------
-  var VIEWS = ['today', 'plan', 'log', 'profile', 'library'];
+  var VIEWS = ['today', 'history', 'plan', 'log', 'profile', 'library'];
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'today';
     VIEWS.forEach(function (v) {
@@ -518,6 +518,162 @@
       downloadICS(ws, 'lintasan-rencana.ics', 'semua minggu tersisa');
     });
     $('sch-copy').addEventListener('click', function () { copyWeek(weekView(schedWi), 'sch-fallback'); });
+  }
+
+  // ---------- RIWAYAT & PERFORMA ----------
+  var histPeriod = 4; // minggu; 0 = semua
+  var TYPE_SHORT = { E: 'Easy', L: 'Long', Q: 'Kunci', RACE: 'Lomba' };
+
+  function fmtDur(sec) { return SC.fmtDuration(Math.max(1, Math.round(sec / 60))); }
+  function signed(x, unit) { return (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x) + unit; }
+  function changeTag(cur, prev, invert) {
+    var c = HI.change(cur, prev);
+    if (c === null) return '';
+    var good = invert ? c < 0 : c > 0;
+    return '<i class="chg ' + (c === 0 ? '' : good ? 'up' : 'down') + '">' + signed(c, '%') + '</i>';
+  }
+
+  /** Sesi rencana pada tanggal lari (bila ada), untuk rekap "sesuai jadwal". */
+  function plannedFor(log) {
+    if (!state.plan) return null;
+    var hit = viewDay(log.date);
+    if (!hit || !hit.day) return null;
+    var d = hit.day;
+    if (d.status === 'extra') return { text: 'Di luar jadwal', cls: 'grey' };
+    if (d.status === 'done') return { text: 'Sesuai jadwal: ' + d.title + (d.movedFrom ? ' (dipindah dari ' + DAYS_LONG[new Date(d.movedFrom + 'T12:00:00').getDay()] + ')' : ''), cls: 'green' };
+    return null;
+  }
+
+  function histChart(weeks) {
+    var W = 560, H = 210, pl = 34, pr = 10, pb = 26, pt = 14;
+    var max = Math.max(20, Math.ceil(Math.max.apply(null, weeks.map(function (w) { return w.km; })) / 10) * 10);
+    var bw = (W - pl - pr) / weeks.length;
+    var y = function (v) { return pt + (H - pt - pb) * (1 - v / max); };
+    var avg = weeks.reduce(function (a, w) { return a + w.km; }, 0) / weeks.length;
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kilometer per minggu">';
+    for (var g = 0; g <= 4; g++) {
+      var v = max / 4 * g;
+      svg += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (pl - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+    }
+    var step = Math.ceil(weeks.length / 8);
+    weeks.forEach(function (w, i) {
+      var x = pl + i * bw + Math.min(6, bw * 0.15), bwi = bw - 2 * Math.min(6, bw * 0.15);
+      var cur = i === weeks.length - 1;
+      svg += '<rect x="' + x + '" y="' + y(w.km) + '" width="' + bwi + '" height="' + (H - pb - y(w.km)) + '" rx="4" fill="' + (cur ? 'var(--track)' : '#9dbdf8') + '"><title>' + fmtDate(w.start) + ': ' + num(w.km) + ' km, ' + w.runs + ' lari</title></rect>';
+      if ((weeks.length - 1 - i) % step === 0) svg += '<text x="' + (x + bwi / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + fmtDate(w.start) + '</text>';
+    });
+    svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(avg) + '" y2="' + y(avg) + '" stroke="var(--mod)" stroke-dasharray="5 4" stroke-width="1.5"/>';
+    return { svg: svg + '</svg>', avg: avg };
+  }
+
+  function renderHistory() {
+    var rs = HI.runs(state.logs);
+    $('hist-empty').hidden = rs.length > 0;
+    $('hist-body').hidden = !rs.length;
+    $('hist-period').hidden = !rs.length;
+    if (!rs.length) {
+      $('hist-empty').innerHTML = '<div class="panel"><p>Belum ada lari tercatat. Hubungkan Strava atau impor file di tab Log; riwayat dan performa akan muncul di sini.</p><div><button type="button" class="btn sm" data-go="log">Ke tab Log</button></div></div>';
+      return;
+    }
+    var vd = profileVdot(state.profile);
+
+    // 1) Rekap lari terakhir
+    var last = rs[rs.length - 1];
+    var rc = HI.recap(last, state.logs);
+    var pl = plannedFor(last);
+    var cmp = [];
+    if (rc.paceDiff !== null && rc.compared) {
+      cmp.push(rc.paceDiff === 0 ? 'Pace sama dengan rata-rata' : 'Pace <b>' + Math.abs(rc.paceDiff) + ' dtk/km ' + (rc.paceDiff < 0 ? 'lebih cepat' : 'lebih pelan') + '</b> dari rata-rata ' + rc.compared + ' lari sejenis 4 minggu terakhir (' + S.fmtPace(rc.basePace) + '/km)');
+    }
+    if (last.hr && rc.baseHr) cmp.push('HR ' + last.hr + ' vs rata-rata ' + rc.baseHr + ' bpm');
+    if (rc.vdot && vd) cmp.push('setara VDOT ' + num(rc.vdot) + (rc.vdot >= vd ? ' (≥ VDOT profil ' + num(vd) + ')' : ''));
+    $('hist-last').innerHTML =
+      '<div class="recap-head"><p class="label">Lari terakhir · ' + fmtDate(last.date, true) + '</p>' + (pl ? '<span class="pill ' + pl.cls + '">' + esc(pl.text) + '</span>' : '') + '</div>' +
+      '<h3>' + esc(last.notes || TYPE_LABEL[last.type] || 'Lari') + '</h3>' +
+      '<div class="recap-nums">' +
+        '<div><b>' + num(last.km, 2) + '</b><span>km</span></div>' +
+        '<div><b>' + S.fmtTime(rc.sec) + '</b><span>waktu</span></div>' +
+        '<div><b>' + S.fmtPace(rc.pace) + '</b><span>/km</span></div>' +
+        (last.hr ? '<div><b>' + last.hr + '</b><span>HR rata-rata</span></div>' : '') +
+        '<div><b>' + esc(last.rpe) + (last.rpeEst ? '≈' : '') + '</b><span>RPE</span></div>' +
+      '</div>' +
+      (cmp.length ? '<p class="recap-cmp">' + cmp.join(' · ') + '</p>' : '');
+
+    // 2) Ringkasan periode (vs periode sebelumnya)
+    var mon = HI.mondayKey(TODAY);
+    var from = histPeriod ? S.dayKey(S.addDays(new Date(mon + 'T12:00:00'), -7 * (histPeriod - 1))) : null;
+    var st = HI.periodStats(state.logs, from, TODAY);
+    var prev = histPeriod ? HI.periodStats(state.logs, S.dayKey(S.addDays(new Date(from + 'T12:00:00'), -7 * histPeriod)), S.dayKey(S.addDays(new Date(from + 'T12:00:00'), -1))) : null;
+    // bandingkan hanya bila periode sebelumnya tercakup penuh oleh data (bukan awal sinkron)
+    var prevStart = histPeriod ? S.dayKey(S.addDays(new Date(from + 'T12:00:00'), -7 * histPeriod)) : null;
+    var P0 = prev && prev.runs && rs[0].date <= prevStart ? prev : null;
+    var paceTag = '';
+    if (P0 && P0.pace && st.pace) {
+      var dp = Math.round(st.pace - P0.pace);
+      paceTag = '<i class="chg ' + (dp < 0 ? 'up' : dp > 0 ? 'down' : '') + '">' + signed(dp, ' dtk') + '</i>';
+    }
+    $('hist-stats').innerHTML = [
+      ['Jarak', num(st.km) + ' km', P0 ? changeTag(st.km, P0.km) : ''],
+      ['Lari', String(st.runs), P0 ? changeTag(st.runs, P0.runs) : ''],
+      ['Waktu', fmtDur(st.sec), ''],
+      ['Pace rata-rata', S.fmtPace(st.pace) + '/km', paceTag],
+      ['Rata-rata/minggu', num(st.perWeek) + ' km', ''],
+      ['Terpanjang', st.longest ? num(st.longest.km) + ' km' : '–', '']
+    ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + ' ' + t[2] + '</b></div>'; }).join('');
+
+    // 3) Grafik km/minggu
+    var all = HI.weekly(state.logs, TODAY);
+    var nChart = histPeriod ? Math.max(histPeriod, 8) : Math.min(all.length, 52);
+    var ch = histChart(HI.weekly(state.logs, TODAY, Math.max(2, nChart)));
+    $('hist-chart').innerHTML = ch.svg;
+    $('hist-chart-meta').textContent = 'garis putus: rata-rata ' + num(ch.avg) + ' km';
+
+    // 4) Performa terbaik
+    var bests = HI.bestEfforts(state.logs, from);
+    $('hist-stats').title = P0 ? 'Persentase dibanding ' + histPeriod + ' minggu sebelumnya' : '';
+    $('hist-best-meta').textContent = histPeriod ? histPeriod + ' minggu terakhir' : 'semua waktu';
+    $('hist-best').innerHTML = '<thead><tr><th>Jarak</th><th class="num">Waktu ≈</th><th class="num">Pace</th>' + (vd ? '<th class="num">Prediksi VDOT</th>' : '') + '<th>Dari lari</th></tr></thead><tbody>' +
+      bests.map(function (b) {
+        if (b.sec === null) return '<tr><td><b>' + b.label + '</b></td><td class="num muted">–</td><td class="num muted">–</td>' + (vd ? '<td class="num">' + S.fmtTime(S.predictTime(vd, b.m)) + '</td>' : '') + '<td class="muted small">belum ada lari dengan jarak ini</td></tr>';
+        return '<tr><td><b>' + b.label + '</b></td><td class="num">' + S.fmtTime(b.sec) + '</td><td class="num">' + S.fmtPace(b.pace) + '</td>' + (vd ? '<td class="num">' + S.fmtTime(S.predictTime(vd, b.m)) + '</td>' : '') +
+          '<td class="small">' + fmtDate(b.date) + ' · ' + esc(b.title || '') + ' (' + num(b.km, 1) + ' km)' + (b.race ? ' <span class="pill red">lomba</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody>';
+
+    // 5) Tren kebugaran (VDOT per bulan)
+    var monthsSpan = (Number(TODAY.slice(0, 4)) - Number(rs[0].date.slice(0, 4))) * 12 + Number(TODAY.slice(5, 7)) - Number(rs[0].date.slice(5, 7)) + 1;
+    var tr = HI.fitnessTrend(state.logs, TODAY, Math.max(3, Math.min(histPeriod === 4 ? 3 : histPeriod === 12 ? 6 : 24, monthsSpan)));
+    var vals = tr.filter(function (t) { return t.vdot; }).map(function (t) { return t.vdot; });
+    if (!vals.length) $('hist-fitness').innerHTML = '<p class="muted">Belum ada lari ≥3 km.</p>';
+    else {
+      var lo = Math.floor(Math.min.apply(null, vals.concat(vd ? [vd] : [])) - 2), hi = Math.ceil(Math.max.apply(null, vals.concat(vd ? [vd] : [])) + 1);
+      $('hist-fitness').innerHTML = '<div class="fit">' + tr.map(function (t) {
+        var h = t.vdot ? Math.max(6, (t.vdot - lo) / (hi - lo) * 100) : 0;
+        var m = new Date(t.month + '-15T12:00:00');
+        return '<div class="fit-col" title="' + (t.run ? fmtDate(t.run.date) + ': ' + num(t.run.km) + ' km' : 'tidak ada data') + '"><span class="fit-v">' + (t.vdot ? num(t.vdot) : '–') + '</span><div class="fit-bar"><i style="height:' + h + '%"></i></div><span class="fit-m">' + MONTHS[m.getMonth()] + '</span></div>';
+      }).join('') + '</div>' + (vd ? '<p class="small muted">VDOT profil saat ini: <b>' + num(vd) + '</b></p>' : '<p class="small muted">Isi hasil lomba di Profil untuk pembanding VDOT.</p>');
+    }
+
+    // 6) Rekap per minggu (terbaru dulu)
+    var wk = (histPeriod ? HI.weekly(state.logs, TODAY, histPeriod) : all).slice().reverse();
+    $('hist-weeks-meta').textContent = wk.length + ' minggu · klik untuk melihat setiap lari';
+    $('hist-weeks').innerHTML = wk.map(function (w) {
+      var pi = weekIdxOf(w.start);
+      var pw = pi >= 0 ? state.plan.weeks[pi] : null;
+      var planTxt = pw ? 'Rencana ' + num(pw.totalKm) + ' km · ' + Math.round(w.km / Math.max(1, pw.totalKm) * 100) + '%' : '';
+      var cur = w.start === HI.mondayKey(TODAY);
+      return '<details class="wr' + (cur ? ' cur' : '') + '"><summary>' +
+        '<div class="wr-head"><b>' + fmtDate(w.start) + ' – ' + fmtDate(w.end) + '</b><span class="muted small">' + (cur ? 'minggu ini' : '') + (pw ? (cur ? ' · ' : '') + 'Minggu ' + pw.index + ' · ' + PHASE_LABEL[pw.phase] : '') + '</span></div>' +
+        '<div class="wr-days">' + w.days.map(function (d, i) {
+          return '<span class="wd ' + (d.type || 'none') + '" title="' + DAYS_LONG[(i + 1) % 7] + ' ' + fmtDate(d.date) + (d.km ? ': ' + num(d.km) + ' km' : '') + '"><i>' + P.DAY_NAMES[i] + '</i><b>' + (d.km ? Math.round(d.km) : '') + '</b></span>';
+        }).join('') + '</div>' +
+        '<div class="wr-nums"><b>' + num(w.km) + ' km</b><span>' + w.runs + ' lari' + (w.sec ? ' · ' + fmtDur(w.sec) : '') + (w.hard ? ' · ' + w.hard + ' keras' : '') + '</span>' + (planTxt ? '<span class="small muted">' + planTxt + '</span>' : '') + '</div>' +
+        '</summary>' +
+        (w.logs.length ? '<ul class="wr-runs">' + w.logs.map(function (l) {
+          var sec = HI.secOf(l);
+          return '<li><span class="wr-d">' + P.DAY_NAMES[(new Date(l.date + 'T12:00:00').getDay() + 6) % 7] + ' ' + Number(l.date.slice(8)) + '</span><span class="wr-t"><i class="dot ' + esc(l.type) + '"></i>' + esc(l.notes || TYPE_LABEL[l.type]) + '</span><span class="num">' + num(l.km, 2) + ' km</span><span class="num">' + S.fmtTime(sec) + '</span><span class="num">' + S.fmtPace(sec / l.km) + '/km</span><span class="num muted">' + (l.hr ? 'HR ' + l.hr + ' · ' : '') + 'RPE ' + esc(l.rpe) + (l.rpeEst ? '≈' : '') + '</span></li>';
+        }).join('') + '</ul>' : '<p class="muted small wr-empty">Tidak ada lari minggu ini.</p>') +
+        '</details>';
+    }).join('');
   }
 
   // ---------- RENCANA ----------
@@ -1034,6 +1190,7 @@
     renderSchedule();
     renderPlan();
     renderLog();
+    renderHistory();
     renderAnalysis();
     renderProfile();
   }
@@ -1089,6 +1246,7 @@
     });
 
     bindSchedule();
+    document.querySelectorAll('input[name="hist-p"]').forEach(function (x) { x.addEventListener('change', function () { histPeriod = Number(x.value); renderHistory(); }); });
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });
     $('p-long').addEventListener('change', function () { syncLongOptions(); });
