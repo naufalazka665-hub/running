@@ -115,10 +115,12 @@
   var VIEWS = ['today', 'history', 'plan', 'log', 'profile', 'library'];
   function show(view) {
     if (VIEWS.indexOf(view) < 0) view = 'today';
+    // Log & Pustaka tidak punya tab sendiri: dibuka dari halaman Profil
+    var tab = view === 'log' || view === 'library' ? 'profile' : view;
     VIEWS.forEach(function (v) {
       $('view-' + v).hidden = v !== view;
       var t = $('tab-' + v);
-      if (t) t.setAttribute('aria-selected', v === view ? 'true' : 'false');
+      if (t) t.setAttribute('aria-selected', v === tab ? 'true' : 'false');
     });
     try { history.replaceState(null, '', '#' + view); } catch (e) { /* abaikan */ }
     window.scrollTo(0, 0);
@@ -891,6 +893,7 @@
     $('log-chart').innerHTML = logChart();
     var logs = state.logs.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     $('log-count').textContent = logs.length + ' sesi';
+    $('sc-log-meta').textContent = logs.length + ' sesi tercatat · ' + (ST && ST.supported() && ST.connected() ? 'Strava terhubung' : 'Strava belum terhubung');
     if (!logs.length) { $('log-table').innerHTML = '<tbody><tr><td class="muted">Belum ada sesi. Catat lari pertama Anda di formulir.</td></tr></tbody>'; return; }
     $('log-table').innerHTML = '<thead><tr><th>Tanggal</th><th>Jenis</th><th class="num">Km</th><th class="num">Menit</th><th class="num">Pace</th><th class="num">RPE</th><th class="num">Beban</th><th>Catatan</th><th></th></tr></thead><tbody>' +
       logs.slice(0, 120).map(function (l) {

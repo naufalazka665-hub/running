@@ -13,9 +13,9 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | **Minggu ini** (halaman utama) | Blok Senin–Minggu per minggu (geser ‹ ›): jenis sesi berwarna, km, perkiraan durasi, zona & RPE, status (selesai/dipindah/terlewat). Detail sesi, ringkasan minggu, laporan mingguan, cek kesiapan pagi (sesi hari ini disesuaikan), ekspor .ics ke Google Calendar | Daniels 2014, Seiler 2010, Hooper 1995, Meeusen 2013 |
 | **Riwayat** | Rekap lari terakhir (dibanding lari sejenis 4 minggu terakhir & sesi rencana), ringkasan 4/12 minggu/semua, km per minggu, performa terbaik 5K–marathon dari pace rata-rata, tren kebugaran (VDOT per bulan), analisis beban, rekap per minggu dengan blok harian | Daniels & Gilbert 1979, Foster 2001, Seiler 2010 |
 | **Rencana** | Generator periodisasi Base → Build → Peak → Taper untuk 5K/10K/HM/marathon, 3–6 hari/minggu; durasi otomatis dari tanggal lomba (minggu ini s.d. minggu lomba, maks 24 minggu, peringatan bila terlalu singkat) | Issurin 2010, Mujika 2018, Seiler 2010, Bosquet 2007, Daniels 2014 |
-| **Log** | Sinkron Strava, impor file, catat sesi dengan session-RPE; grafik km & beban 8 minggu; tabel semua sesi | Foster 2001 |
+| **Log** (dibuka dari Profil) | Sinkron Strava, impor file, catat sesi dengan session-RPE; grafik km & beban 8 minggu; tabel semua sesi | Foster 2001 |
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
-| **Pustaka sains** | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
+| **Pustaka sains** (dibuka dari Profil) | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
 ### Hari lari pilihan pelari
 Pelari mencentang 3–6 hari yang bisa dipakai lari (mis. Sen, Rab, Jum, Min) dan memilih hari long run di antaranya. Coach membagi peran secara otomatis: long run di hari pilihan, 1–2 sesi kualitas ditempatkan sejauh mungkin dari long run dan satu sama lain (hindari sehari setelah long run, ≥48 jam antar sesi keras), sisanya easy.

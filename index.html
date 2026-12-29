@@ -18,9 +18,7 @@
       <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Minggu ini</button>
       <button class="tab" role="tab" id="tab-history" data-view="history" aria-selected="false">Riwayat</button>
       <button class="tab" role="tab" id="tab-plan" data-view="plan" aria-selected="false">Rencana</button>
-      <button class="tab" role="tab" id="tab-log" data-view="log" aria-selected="false">Log</button>
       <button class="tab" role="tab" id="tab-profile" data-view="profile" aria-selected="false">Profil</button>
-      <button class="tab" role="tab" id="tab-library" data-view="library" aria-selected="false">Pustaka</button>
     </nav>
   </div>
 </header>
@@ -221,7 +219,8 @@
   </section>
 
   <!-- ================= LOG ================= -->
-  <section class="view" id="view-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+  <section class="view" id="view-log" role="tabpanel" aria-labelledby="tab-profile" hidden>
+    <button type="button" class="back-link" data-go="profile">‹ Kembali ke Profil</button>
     <div class="view-head">
       <div><p class="label">Session-RPE · Foster 2001</p><h2>Log latihan</h2></div>
       <p class="muted">Beban sesi = menit × RPE (0–10). Isi RPE ±30 menit setelah lari, untuk keseluruhan sesi.</p>
@@ -293,6 +292,18 @@
       <div><p class="label">VDOT · Karvonen · Riegel</p><h2>Profil &amp; zona</h2></div>
       <p class="muted">Masukkan hasil lomba atau time trial terbaru (maks ~6 minggu lalu, dilakukan dengan usaha penuh). Semua pace latihan diturunkan dari sini.</p>
     </div>
+    <div class="shortcuts">
+      <button type="button" class="shortcut" data-go="log">
+        <span class="sc-ico sc-log" aria-hidden="true"></span>
+        <span class="sc-txt"><b>Log &amp; sinkron Strava</b><small id="sc-log-meta">Catat sesi, impor file, hubungkan Strava</small></span>
+        <span class="sc-arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="shortcut" data-go="library">
+        <span class="sc-ico sc-lib" aria-hidden="true"></span>
+        <span class="sc-txt"><b>Pustaka sains</b><small>16 topik riset: 80/20, taper, model latihan Kenya, nutrisi, cedera</small></span>
+        <span class="sc-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
     <div class="grid-2">
       <div class="panel">
         <h3>Data pelari</h3>
@@ -348,7 +359,8 @@
   </section>
 
   <!-- ================= PUSTAKA ================= -->
-  <section class="view" id="view-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+  <section class="view" id="view-library" role="tabpanel" aria-labelledby="tab-profile" hidden>
+    <button type="button" class="back-link" data-go="profile">‹ Kembali ke Profil</button>
     <div class="view-head">
       <div><p class="label">Basis pengetahuan coach</p><h2>Pustaka sains lari</h2></div>
       <p class="muted">Ringkasan riset sport science yang menjadi dasar semua saran di aplikasi ini, lengkap dengan tingkat bukti dan referensi jurnal.</p>
