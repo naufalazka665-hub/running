@@ -31,7 +31,10 @@ Generator memakai pustaka ±40 format sesi yang dirotasi tiap minggu (tanpa acak
 - **Threshold:** cruise 1 km, 2–3 km rep, 2×4 km + cutdown, tempo kontinu, cutdown 4-3-2-1, tempo negative split.
 - **Spesifik lomba** per jarak, misalnya 3×5 km @HM, 2×6 km @HM, simulasi pacing HM, 5×2 km @10K, 2×8 km @M.
 - **Kecepatan:** 200/300/400 m.
-- **Base:** hill sprints, Mona fartlek, fartlek 2-1-30.
+- **Base**, kecepatan bertahap:
+  - Base awal: sprint tanjakan, 8–10×200 m, strides 10×100 m, 6–8×45 dtk tanjakan.
+  - Base lanjut: fartlek 2-1-30, Mona fartlek, 12–20×30/30, fartlek piramida, 6×400 m, fartlek Kenya, tempo pendek 15–20 mnt.
+  - Minggu ringan memakai format ringan saja.
 - **Aerobik:** progression run, steady state.
 - **Long run:** santai, progresif, fast finish, surges, selang-seling, blok M/HM.
 
