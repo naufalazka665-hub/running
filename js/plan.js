@@ -491,6 +491,42 @@
   var STRENGTH = { type: 'R', strength: true, title: 'Strength & teknik', km: 0, hardKm: 0, zone: null, rpe: null,
     desc: 'Tanpa lari, 40–50 mnt. Drills teknik (A-skip, B-skip, high knee, butt kick, bounding ringan), kekuatan (squat, split squat, deadlift/hip hinge, calf raise, step-up), dan core (plank, side plank, dead bug). 2–3 set, berat tapi tidak sampai gagal. Latihan kekuatan memperbaiki running economy dan ketahanan jaringan.' };
 
+
+  // ---------- Program campuran (default aplikasi) ----------
+  // Tanpa memilih gaya: tiap minggu sesi diambil bergiliran dari tiga sumber — pustaka standar
+  // (Daniels/Seiler), format klub (track tempo + long run berstruktur), dan sesi ala Kenya —
+  // sesuai fase, dengan batas intensitas ≤25% dan satu hari strength & teknik.
+  function mixQ(ctx, o) {
+    var p = ctx.phase;
+    // minggu ringan: rotasi terpisah supaya tidak selalu sesi yang sama
+    if (ctx.cutback) return libBase(Object.assign({}, ctx, { wi: Math.floor((ctx.wi || 0) / 4) }));
+    if (p === 'taper') return pick([function () { return qualitySession('Q', ctx); }, function () { return clubTrack(ctx, o); }], ctx, 11)();
+    if (p === 'base' && ctx.weekInPhase === 0) return strides(round1(Math.max(5, ctx.weekKm * 0.13)), ctx.paces);
+    var kt = function (c) { return kTrack(c.weekKm, c.paces, c.goal, p, c.wi); };
+    var pools = p === 'base' ? [libBase, function (c) { return kFartlek(c.weekKm, c.paces); }, libBase, function (c) { return o.weeks > 12 ? libBase(Object.assign({}, c, { wi: c.wi + 1 })) : clubTrack(c, o); }]
+      : p === 'build' ? [function (c) { return clubTrack(c, o); }, libThr, libVo2, kt]
+      : [libSpecific, function (c) { return clubTrack(c, o); }, kt];
+    return pools[(ctx.wi || 0) % pools.length](ctx);
+  }
+  function mixQ2(ctx, o) {
+    var p = ctx.phase, pc = ctx.paces;
+    if (ctx.cutback || p === 'taper') return qualitySession('Q2', ctx);
+    if (p === 'base') return ctx.weekInPhase >= 2 ? pick([libAerobic, function (c) { return kProgression(c.weekKm, pc); }], ctx, 12)(ctx) : easyRun(round1(Math.max(4, ctx.weekKm * 0.12)), pc);
+    var pools = p === 'build'
+      ? [function (c) { return qualitySession('Q2', c); }, function (c) { return kProgression(c.weekKm, pc); }, function (c) { return kTempo(c.weekKm, pc, c.goal, 'build'); }, libAerobic]
+      : [function (c) { return qualitySession('Q2', c); }, function (c) { return kTempo(c.weekKm, pc, c.goal, 'peak'); }];
+    return pools[((ctx.wi || 0) + 1) % pools.length](ctx);
+  }
+  function mixLong(km, ctx, o) {
+    if (ctx.cutback || ctx.phase === 'taper') return longVariant(km, ctx);
+    var pools = [
+      function () { return longVariant(km, ctx); },
+      function () { return clubLong(km, ctx, o); },
+      function () { return kLong(km, ctx.phase, ctx.goal, ctx.paces, false); }
+    ];
+    return pools[((ctx.wi || 0) + 2) % pools.length]();
+  }
+
   /** Susun 7 hari untuk satu minggu. v: { km, cutback, taper }. */
   function buildWeek(o, i, v, phase, weekInPhase, isRaceWeek) {
     var goal = GOALS[o.goal];
@@ -502,6 +538,7 @@
     var weekKm = round1(v.km);
     var ctx = { phase: phase, goal: o.goal, weekKm: weekKm, paces: paces, weekInPhase: weekInPhase, cutback: v.cutback, wi: i, isRaceWeek: isRaceWeek };
     var club = o.style === 'club';
+    var mix = o.style === 'mix';
     var days = [];
     for (var d = 0; d < 7; d++) days.push({ dow: d, type: 'R', title: 'Istirahat', desc: 'Istirahat total atau mobilitas/jalan ringan. Adaptasi terjadi saat pemulihan.', km: 0, hardKm: 0 });
 
@@ -516,6 +553,13 @@
       var role = roles[dow];
       var sess;
       var kenya = o.style === 'kenya';
+      if (mix) {
+        if (role === 'L') sess = mixLong(longKm, ctx, o);
+        else if (role === 'Q') sess = mixQ(ctx, o);
+        else if (role === 'Q2') sess = mixQ2(ctx, o);
+        else return;
+        assigned[dow] = sess; used += sess.km; return;
+      }
       if (club) {
         // gaya klub: satu track session (Q), hari kunci kedua jadi recovery run, long run berstruktur
         if (role === 'L') sess = clubLong(longKm, ctx, o);
@@ -543,9 +587,22 @@
         assigned[d] = k === 0 && easySlots.length >= 2 && phase !== 'taper' ? strides(km, paces) : kRecovery(km, paces);
         if (o.level === 'advanced' && km >= 12) assigned[d].desc += ' Opsional gaya Kenya: pecah jadi 2 lari (pagi ' + round1(km * 0.6) + ' km + sore ' + round1(km * 0.4) + ' km).';
       } else if (club) assigned[d] = clubEasy(round1(Math.min(km, Math.max(8, longKm * 0.55))), paces);
+      else if (mix) {
+        // sehari setelah sesi kunci: recovery sangat pelan; satu easy lain diberi strides
+        var qd = slots.find(function (x) { return roles[x] === 'Q'; });
+        assigned[d] = d === (qd + 1) % 7 ? kRecovery(km, paces) : (k === easySlots.length - 1 && easySlots.length >= 2 && phase !== 'taper' ? strides(km, paces) : easyRun(km, paces));
+      }
       else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
     });
 
+    if (mix) {
+      var qa = slots.find(function (d) { return roles[d] === 'Q'; }), qb = slots.find(function (d) { return roles[d] === 'Q2'; });
+      var fam = function (t) { return /tempo/i.test(t) ? 'tempo' : /fartlek/i.test(t) ? 'fartlek' : /progression/i.test(t) ? 'prog' : t; };
+      if (qa !== undefined && qb !== undefined && fam(assigned[qa].title) === fam(assigned[qb].title)) {
+        assigned[qb] = fam(assigned[qa].title) === 'prog' ? libAerobic(Object.assign({}, ctx, { wi: (ctx.wi || 0) + 1 })) : kProgression(weekKm, paces);
+        if (fam(assigned[qb].title) === fam(assigned[qa].title)) assigned[qb] = strides(round1(Math.min(longKm, Math.max(5, assigned[qb].km))), paces);
+      }
+    }
     // Gaya klub: porsi keras ≤32% (2 hari kunci + recovery); bila lewat, long run jadi santai.
     if (club && !isRaceWeek) {
       var share = function () { var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; }); return t > 0 ? h / t : 0; };
@@ -575,7 +632,7 @@
     });
     // Gaya klub: satu hari strength & teknik di hari tanpa lari (bukan sehari sebelum long run),
     // diutamakan sehari setelah track. Bila hari kosong <2, digabung sebagai catatan di recovery run.
-    if (club) {
+    if (club || mix) {
       var restDays = days.filter(function (x) { return x.type === 'R'; }).map(function (x) { return x.dow; });
       var qDow = slots.find(function (d) { return roles[d] === 'Q'; });
       var cand = restDays.filter(function (d) { return d !== longDow - 1 && d !== (longDow + 1) % 7; });
@@ -583,7 +640,8 @@
         var sd = cand.indexOf(qDow + 1) >= 0 ? qDow + 1 : cand.sort(function (a, b) { return Math.abs(a - (qDow + 1)) - Math.abs(b - (qDow + 1)); })[0];
         days[sd] = Object.assign({ dow: sd }, STRENGTH);
       } else {
-        var rd = slots.find(function (d) { return roles[d] === 'Q2'; });
+        var rd = club ? slots.find(function (d) { return roles[d] === 'Q2'; })
+          : (days.find(function (x) { return /Recovery/.test(x.title || ''); }) || days.find(function (x) { return x.type === 'E'; }) || {}).dow;
         if (rd !== undefined) days[rd].desc += ' Setelahnya 20 mnt drills & kekuatan (squat, lunge, calf raise, core).';
       }
     }

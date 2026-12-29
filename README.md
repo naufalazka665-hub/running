@@ -17,6 +17,14 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
 | **Pustaka sains** (dibuka dari Profil) | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
+### Program campuran otomatis
+Tidak ada pilihan gaya: setiap rencana baru otomatis mencampur tiga sumber, bergiliran per minggu sesuai fase:
+- **Pustaka standar** (Daniels/Seiler)
+- **Format klub pelatih:** track tempo + 1 mnt all-out, 2×4 km + 1,2 km, long run dengan 6–8×1 km tempo
+- **Sesi ala Kenya:** fartlek 1/1, track pace lomba dengan pemulihan pendek, tempo, progression, long run progresif, recovery "pole pole"
+
+Ada satu hari strength & teknik bila tersedia ≥2 hari tanpa lari; bila tidak, latihan ini jadi catatan di recovery run. Porsi intensitas ≤25%, dan dua sesi kunci dalam seminggu tidak pernah dari keluarga yang sama. Rencana lama bergaya standar, Kenya, atau klub tetap berjalan sesuai gayanya.
+
 ### Program variatif
 Generator memakai pustaka ±40 format sesi yang dirotasi tiap minggu (tanpa acak, jadi rencana tetap konsisten saat diadaptasi):
 - **VO2max:** 1 km, 800 m, 1,2 km, piramida, tanjakan 90 dtk.

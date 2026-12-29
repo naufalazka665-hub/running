@@ -180,3 +180,22 @@ test('gaya klub: track + strength + recovery + long run berstruktur, skala grup 
   const titles = new Set(A.weeks.map(w => (w.days.find(d => d.type === 'Q') || {}).title));
   assert.ok(titles.size >= 7, 'track session bervariasi');
 });
+
+test('program campuran (default aplikasi): bervariasi, aman, ada strength', () => {
+  for (const goal of ['5k', '10k', 'half', 'marathon']) for (const km of [30, 60]) for (const runDays of [[1, 3, 4, 6], [0, 1, 2, 3, 5, 6]]) {
+    const p = P.generatePlan({ goal, weeks: 20, currentKm: km, runDays, longDay: 6, level: 'intermediate', style: 'mix', startDate: '2026-12-28', vdot: 52 });
+    const titles = new Set();
+    let prevQ = null;
+    p.weeks.forEach(w => {
+      const q = w.days.filter(d => d.type === 'Q').map(d => d.title);
+      assert.strictEqual(new Set(q).size, q.length, `${goal} minggu ${w.index}: ${q}`);
+      if (w.index < p.weeks.length) assert.ok(w.hardPct <= 26, `${goal} ${km} minggu ${w.index}: ${w.hardPct}%`);
+      const L = w.days.find(d => d.type === 'L');
+      if (L) w.days.filter(d => d.type === 'E').forEach(d => assert.ok(d.km <= L.km, `${goal} minggu ${w.index} easy > long`));
+      w.days.forEach(d => { if (d.type === 'Q' || d.type === 'L') titles.add(d.title); });
+      if (runDays.length === 4) assert.ok(w.days.some(d => d.strength), `${goal} minggu ${w.index}: strength`);
+      if (q[0] && !w.cutback && (w.phase === 'build' || w.phase === 'peak')) { assert.notStrictEqual(q[0], prevQ, `${goal} minggu ${w.index}: sesi kunci sama berturut`); prevQ = q[0]; }
+    });
+    assert.ok(titles.size >= 14, `${goal} ${km}: hanya ${titles.size} format`);
+  }
+});

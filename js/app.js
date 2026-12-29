@@ -688,7 +688,6 @@
     if (o) {
       $('p-goal').value = o.goal; $('p-km').value = o.currentKm;
       $('p-level').value = o.level;
-      $('p-style').value = o.style === 'kenya' || o.style === 'club' ? o.style : 'standard';
       setRunDays(o.runDays && o.runDays.length ? o.runDays : P.defaultRunDays(o.days, o.longDay), o.longDay);
       if (o.raceDate) $('p-date').value = o.raceDate;
     } else if (!$('p-date').value) {
@@ -817,7 +816,7 @@
     var opts = {
       goal: $('p-goal').value, weeks: weeks, currentKm: Number($('p-km').value), days: runDays.length, runDays: runDays,
       level: $('p-level').value, longDay: Number($('p-long').value), vdot: profileVdot(state.profile), raceDate: $('p-date').value,
-      style: $('p-style').value
+      style: 'mix' // program campuran: standar + format klub + sesi ala Kenya, bergiliran
     };
     opts.startDate = win.start;
     var plan = P.generatePlan(opts);
