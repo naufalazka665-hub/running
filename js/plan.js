@@ -425,6 +425,72 @@
     return p === 'build' && n % 2 ? kProgression(wk, pc) : kTempo(wk, pc, g, p);
   }
 
+
+  // ---------- Gaya klub (format pelatih: track Selasa, strength Rabu, recovery, easy, long run berstruktur) ----------
+  // Struktur & skala Grup A/B/C diambil dari program klub pelari (HM JRF 2026). Grup: lanjut = A, menengah = B, pemula = C.
+  var WUC = 'WU: 20 mnt jogging + drills. ';
+  var CDC = ' CD: flexibility / stretching 10 mnt.';
+  function grp(o) { return o.level === 'advanced' ? 0 : o.level === 'beginner' ? 2 : 1; }
+  function m2(x) { return x >= 1000 ? String(Math.round(x / 100) / 10).replace('.', ',') + ' km' : x + ' m'; }
+  function rpKey(goal) { return goal === 'half' ? 'HM' : goal === 'marathon' ? 'M' : goal === '10k' ? '10K' : '5K'; }
+  function clubQ(title, workM, recKm, hardKm, zone, rpe, main) {
+    return { type: 'Q', title: title, km: round1(2.5 + workM / 1000 + recKm + 1.5), hardKm: round1(hardKm), zone: zone, rpe: rpe,
+      desc: WUC + main + '. Target HR zona 4, respon tubuh hampir ngos-ngosan.' + CDC };
+  }
+  // Track session per fase. Tiap baris: [A, B, C] dalam meter.
+  function clubTrack(ctx, o) {
+    var pc = ctx.paces, G = grp(o), rp = rpKey(o.goal), p = ctx.phase;
+    var T = function (k) { return pt(pc, k || 'T'); };
+    var build = [
+      function () { var r = [3200, 3000, 2400][G]; return clubQ('Track 2×' + m2(r) + ' + 1 mnt all-out', 2 * r + 300, 2 * 2 * JOG, 2 * r / 1000 + 0.3, 'Z4 + Z5', '7 → 9', '2×' + m2(r) + T() + ' (tempo), istirahat 2 mnt, lalu 1 mnt all-out'); },
+      function () { var r = [3000, 2400, 2000][G]; return clubQ('Track 3×' + m2(r) + ' + 1 mnt all-out', 3 * r + 300, 3 * 2 * JOG, 3 * r / 1000 + 0.3, 'Z4 + Z5', '7 → 9', '3×' + m2(r) + T() + ' (tempo), istirahat 2 mnt, lalu 1 mnt all-out'); },
+      function () { var a = [5000, 4000, 4000][G], b = [3000, 2000, 2000][G], c = 2000; return clubQ('Track ' + m2(a) + ' + ' + m2(b) + ' + ' + m2(c), a + b + c, 2 * 3 * JOG, (a + b + c) / 1000, 'Z4 → Z5', '7 → 8', m2(a) + T() + ' (tempo), lalu ' + m2(b) + ' + ' + m2(c) + T('10K') + ' (ext interval), istirahat 3 mnt'); },
+      function () { var r = [4000, 3200, 3000][G], t = [1200, 1000, 1000][G]; return clubQ('Track 2×' + m2(r) + ' + ' + m2(t), 2 * r + t, 2 * 3 * JOG, (2 * r + t) / 1000, 'Z4 → Z5', '7 → 8', '2×' + m2(r) + T() + ' (tempo) + ' + m2(t) + T('10K') + ' (ext interval), istirahat 3 mnt'); },
+      function () { var r = [4000, 3200, 3000][G], t = [2000, 1200, 1200][G]; return clubQ('Track 2×' + m2(r) + ' + ' + m2(t), 2 * r + t, 2 * 3 * JOG, (2 * r + t) / 1000, 'Z4 → Z5', '7 → 8', '2×' + m2(r) + T() + ' (tempo) + ' + m2(t) + T('10K') + ' (ext interval), istirahat 3 mnt'); }
+    ];
+    var peak = [
+      function () { var r = [7000, 6000, 5000][G]; return clubQ('Track tempo ' + m2(r), r, 0, r / 1000, 'Z4 (T)', '7', m2(r) + ' kontinu' + T() + ' (tempo), split rata'); },
+      function () { var r = [4000, 3000, 2500][G]; return clubQ('Track 2×' + m2(r) + ' tempo', 2 * r, 3 * JOG, 2 * r / 1000, 'Z4 (T)', '7', '2×' + m2(r) + T() + ' (tempo), istirahat 3 mnt'); },
+      function () { var r = [3000, 2400, 2000][G]; return clubQ('Track 3×' + m2(r) + ' @race pace', 3 * r, 2 * 2 * JOG, 3 * r / 1000, 'Spesifik lomba', '7–8', '3×' + m2(r) + T(rp) + ' (race pace), istirahat 2 mnt'); }
+    ];
+    var taper = [
+      function () { var r = [1600, 1200, 1200][G]; return clubQ('Track 3×' + m2(r) + ' + strides', 3 * r + 400, 2 * 3 * JOG, 3 * r / 1000, 'Z4', '7', '3×' + m2(r) + T() + ' (tempo), istirahat 3 mnt, lalu 4×100 m stride'); },
+      function () { var r = [1600, 1200, 1200][G]; return clubQ('Track 3×' + m2(r) + ' race pace', 3 * r + 400, 2 * 3 * JOG, 3 * r / 1000, 'Spesifik lomba', '7', '3×' + m2(r) + T(rp) + ' (race pace), istirahat 3 mnt, lalu 4×100 m stride'); },
+      function () { var r = [1000, 800, 800][G]; return clubQ('Track 4×' + m2(r) + ' race pace', 4 * r + 200, 3 * 3 * JOG, 4 * r / 1000, 'Spesifik lomba', '7', '4×' + m2(r) + T(rp) + ' (race pace), istirahat 3 mnt, lalu 2×100 m stride'); }
+    ];
+    if (ctx.cutback) return Object.assign(strides(round1(Math.max(5, ctx.weekKm * 0.12)), pc), { desc: WUC + 'Easy ' + round1(Math.max(5, ctx.weekKm * 0.12)) + ' km' + paceTxt(pc, 'E') + ' + 6×100 m stride. Minggu ringan.' + CDC });
+    // program pendek (≤12 minggu) langsung masuk format build seperti program klub
+    if (p === 'base' && o.weeks > 12) return libBase(ctx);
+    if (p === 'build' || p === 'base') return pick(build, ctx, 0)();
+    if (p === 'peak') return pick(peak, ctx, 0)();
+    return taper[Math.min(taper.length - 1, ctx.weekInPhase + (ctx.isRaceWeek ? 2 : 0))]();
+  }
+  // Long run berstruktur (easy + blok tempo / 1 km tempo / 2 km all-out). "Tempo" di long run = pace M.
+  function clubLong(km, ctx, o) {
+    var pc = ctx.paces, p = ctx.phase, rp = rpKey(o.goal);
+    var L = function (title, hard, zone, rpe, body) { return { type: 'L', title: title, km: km, hardKm: round1(hard), zone: zone, rpe: rpe, desc: WUC + body + ' Target HR zona 2–3, respon tubuh nyaman.' + CDC }; };
+    var easyLR = function (t) { return L(t || 'Long run santai', 0, 'Z2', '3–4', km + ' km easy' + paceTxt(pc, 'E') + '. Latih minum & gel bila >75 mnt.'); };
+    if (ctx.cutback || km < 10) return easyLR();
+    var reps = function () { var n = clamp(Math.round(km * 0.33), 5, 8), pre = Math.max(2, Math.round(km - 2 * n)); return L('Long run ' + km + ' km: ' + n + '×1 km tempo', n, 'Z2 + Z4', '4 → 7', pre + ' km easy, lalu ' + n + '×1 km' + pt(pc, 'T') + ' (tempo) dengan rest 1 km easy, selesai easy.'); };
+    var tempoEnd = function () { var t = clamp(Math.round(km * 0.27), 4, 8); return L('Long run ' + km + ' km: ' + t + ' km tempo', t * 0.6, 'Z2 → M', '4 → 6', round1(km - t) + ' km easy lalu ' + t + ' km' + pt(pc, 'M') + ' (tempo).'); };
+    var maxLR = function () { return easyLR('MAX long run ' + km + ' km'); };
+    var block = function () { var t = clamp(Math.round(km * 0.45), 6, 10); return L('Long run ' + km + ' km: ' + t + ' km tempo', t * 0.6, 'Z2 + M', '4 → 6', round1(km - t - 2) + ' km easy + ' + t + ' km' + pt(pc, 'M') + ' (tempo) + 2 km easy.'); };
+    var blockEnd = function () { var t = clamp(Math.round(km * 0.38), 6, 8); return L('Long run ' + km + ' km: ' + t + ' km tempo', t * 0.6, 'Z2 + M', '4 → 6', round1(km - t) + ' km easy + ' + t + ' km' + pt(pc, 'M') + ' (tempo).'); };
+    var allOut = function (race) { var t = 6; return L('Long run ' + km + ' km: ' + t + ' km ' + (race ? 'race pace' : 'tempo') + ' + 2 km all-out', (race ? t : t * 0.6) + 2, 'Z2 → Z5', '4 → 9', round1(km - t - 2) + ' km easy + ' + t + ' km' + pt(pc, race ? rp : 'M') + ' (' + (race ? 'race pace' : 'tempo') + ') + 2 km all-out.'); };
+    if (p === 'base' && o.weeks > 12) return pick([easyLR, reps, easyLR, tempoEnd], ctx, 7)();
+    if (p === 'build' || p === 'base') return pick([reps, reps, tempoEnd, reps, maxLR], ctx, 0)();
+    if (p === 'peak') return pick([block, blockEnd], ctx, 0)();
+    return ctx.weekInPhase === 0 ? allOut(false) : allOut(true);
+  }
+  function clubRecovery(km, paces) {
+    return { type: 'E', title: 'Recovery run', km: km, hardKm: 0, zone: 'Z2', rpe: '2', desc: WUC + km + ' km recovery' + (paces ? ' @ ' + S.fmtPace(paces.E.slow) + '/km atau lebih pelan' : '') + '. Target HR zona 2–3, respon tubuh nyaman.' + CDC };
+  }
+  function clubEasy(km, paces) {
+    return { type: 'E', title: 'Easy run', km: km, hardKm: 0, zone: 'Z2', rpe: '2–3', desc: WUC + km + ' km easy' + paceTxt(paces, 'E') + '. Target HR zona 2–3, respon tubuh nyaman.' + CDC };
+  }
+  var STRENGTH = { type: 'R', strength: true, title: 'Strength & teknik', km: 0, hardKm: 0, zone: null, rpe: null,
+    desc: 'Tanpa lari, 40–50 mnt. Drills teknik (A-skip, B-skip, high knee, butt kick, bounding ringan), kekuatan (squat, split squat, deadlift/hip hinge, calf raise, step-up), dan core (plank, side plank, dead bug). 2–3 set, berat tapi tidak sampai gagal. Latihan kekuatan memperbaiki running economy dan ketahanan jaringan.' };
+
   /** Susun 7 hari untuk satu minggu. v: { km, cutback, taper }. */
   function buildWeek(o, i, v, phase, weekInPhase, isRaceWeek) {
     var goal = GOALS[o.goal];
@@ -434,7 +500,8 @@
     var longDow = Number(Object.keys(roles).find(function (k) { return roles[k] === 'L'; }));
     var nDays = runDays.length;
     var weekKm = round1(v.km);
-    var ctx = { phase: phase, goal: o.goal, weekKm: weekKm, paces: paces, weekInPhase: weekInPhase, cutback: v.cutback, wi: i };
+    var ctx = { phase: phase, goal: o.goal, weekKm: weekKm, paces: paces, weekInPhase: weekInPhase, cutback: v.cutback, wi: i, isRaceWeek: isRaceWeek };
+    var club = o.style === 'club';
     var days = [];
     for (var d = 0; d < 7; d++) days.push({ dow: d, type: 'R', title: 'Istirahat', desc: 'Istirahat total atau mobilitas/jalan ringan. Adaptasi terjadi saat pemulihan.', km: 0, hardKm: 0 });
 
@@ -449,6 +516,14 @@
       var role = roles[dow];
       var sess;
       var kenya = o.style === 'kenya';
+      if (club) {
+        // gaya klub: satu track session (Q), hari kunci kedua jadi recovery run, long run berstruktur
+        if (role === 'L') sess = clubLong(longKm, ctx, o);
+        else if (role === 'Q') sess = clubTrack(ctx, o);
+        else if (role === 'Q2') sess = clubRecovery(round1(clamp(weekKm * 0.11, 4, 8)), paces);
+        else return;
+        assigned[dow] = sess; used += sess.km; return;
+      }
       if (role === 'L') sess = kenya ? kenyaSession('L', ctx, longKm) : longVariant(longKm, ctx);
       else if (role === 'Q' || role === 'Q2') sess = kenya ? kenyaSession(role, ctx) : qualitySession(role, ctx);
       else return;
@@ -467,11 +542,19 @@
       if (o.style === 'kenya') {
         assigned[d] = k === 0 && easySlots.length >= 2 && phase !== 'taper' ? strides(km, paces) : kRecovery(km, paces);
         if (o.level === 'advanced' && km >= 12) assigned[d].desc += ' Opsional gaya Kenya: pecah jadi 2 lari (pagi ' + round1(km * 0.6) + ' km + sore ' + round1(km * 0.4) + ' km).';
-      } else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
+      } else if (club) assigned[d] = clubEasy(round1(Math.min(km, Math.max(8, longKm * 0.55))), paces);
+      else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
     });
 
+    // Gaya klub: porsi keras ≤32% (2 hari kunci + recovery); bila lewat, long run jadi santai.
+    if (club && !isRaceWeek) {
+      var share = function () { var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; }); return t > 0 ? h / t : 0; };
+      var ldc = slots.find(function (d) { return roles[d] === 'L'; });
+      if (ldc !== undefined && share() > 0.32 && assigned[ldc].hardKm > 0) assigned[ldc] = clubLong(longKm, Object.assign({}, ctx, { cutback: true }), o);
+    }
+
     // Gaya standar: jaga porsi keras ≤25% volume; bila lewat, hari kunci kedua jadi easy + strides.
-    if (o.style !== 'kenya' && !isRaceWeek) {
+    if (o.style !== 'kenya' && !club && !isRaceWeek) {
       var hardShare = function () { var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; }); return t > 0 ? h / t : 0; };
       var q2s = slots.find(function (d) { return roles[d] === 'Q2'; });
       if (q2s !== undefined && hardShare() > 0.25 && assigned[q2s].type === 'Q') assigned[q2s] = strides(round1(Math.min(longKm, Math.max(5, assigned[q2s].km * 0.8))), paces);
@@ -490,6 +573,20 @@
     Object.keys(assigned).forEach(function (dow) {
       days[dow] = Object.assign({ dow: Number(dow) }, assigned[dow]);
     });
+    // Gaya klub: satu hari strength & teknik di hari tanpa lari (bukan sehari sebelum long run),
+    // diutamakan sehari setelah track. Bila hari kosong <2, digabung sebagai catatan di recovery run.
+    if (club) {
+      var restDays = days.filter(function (x) { return x.type === 'R'; }).map(function (x) { return x.dow; });
+      var qDow = slots.find(function (d) { return roles[d] === 'Q'; });
+      var cand = restDays.filter(function (d) { return d !== longDow - 1 && d !== (longDow + 1) % 7; });
+      if (restDays.length >= 2 && cand.length) {
+        var sd = cand.indexOf(qDow + 1) >= 0 ? qDow + 1 : cand.sort(function (a, b) { return Math.abs(a - (qDow + 1)) - Math.abs(b - (qDow + 1)); })[0];
+        days[sd] = Object.assign({ dow: sd }, STRENGTH);
+      } else {
+        var rd = slots.find(function (d) { return roles[d] === 'Q2'; });
+        if (rd !== undefined) days[rd].desc += ' Setelahnya 20 mnt drills & kekuatan (squat, lunge, calf raise, core).';
+      }
+    }
 
     if (isRaceWeek) {
       // hari lomba: sesuai tanggal lomba bila diketahui, kalau tidak di hari long run

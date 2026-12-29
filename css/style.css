@@ -590,3 +590,9 @@ main { gap: 18px; }
 .back-link { appearance: none; cursor: pointer; justify-self: start; font: 700 0.9rem/1 var(--f-body); color: var(--track); background: var(--track-soft); border: 0; border-radius: 999px; padding: 8px 14px; }
 .back-link:hover { filter: brightness(0.97); }
 @media (max-width: 700px) { .shortcuts { grid-template-columns: 1fr; } }
+
+/* Hari strength & teknik (gaya klub) */
+.day.strength, .day.rich.strength { background: #f4eefe; border: 1px solid #e3d6fb; }
+.day.rich.strength::before { background: #8b5cf6; }
+.day.rich.strength .t { color: #5b3aa6; font-weight: 800; }
+@media (max-width: 900px) { .day.rich.strength { border-left: 0; } }

@@ -160,3 +160,23 @@ test('variasi: dua sesi kunci dalam satu minggu tidak memakai format yang sama',
     });
   }
 });
+
+test('gaya klub: track + strength + recovery + long run berstruktur, skala grup A/B/C', () => {
+  const base = { goal: 'half', weeks: 10, currentKm: 55, runDays: [1, 3, 4, 6], longDay: 6, style: 'club', startDate: '2026-08-17', raceDate: '2026-10-24', vdot: 52.6 };
+  const A = P.generatePlan(Object.assign({}, base, { level: 'advanced' }));
+  const C = P.generatePlan(Object.assign({}, base, { level: 'beginner' }));
+  A.weeks.forEach(w => {
+    assert.ok(w.days.filter(d => d.type === 'Q').length <= 1, `minggu ${w.index}: maks 1 track session`);
+    assert.ok(w.days.some(d => d.strength), `minggu ${w.index}: ada strength & teknik`);
+    const L = w.days.find(d => d.type === 'L');
+    if (L) w.days.filter(d => d.type === 'E').forEach(d => assert.ok(d.km <= L.km));
+    if (w.index < A.weeks.length) assert.ok(w.hardPct <= 32, `minggu ${w.index}: ${w.hardPct}%`);
+  });
+  const trackA = A.weeks[0].days.find(d => d.type === 'Q').title, trackC = C.weeks[0].days.find(d => d.type === 'Q').title;
+  assert.match(trackA, /3,2 km/); assert.match(trackC, /2,4 km/);
+  assert.ok(A.weeks.slice(0, 8).some(w => /×1 km tempo/.test(w.days[6].title)), 'long run dengan 1 km tempo');
+  assert.ok(A.weeks.some(w => /MAX long run/.test(w.days[6].title)));
+  assert.match(A.weeks[1].days[1].desc, /^WU: 20 mnt jogging \+ drills/);
+  const titles = new Set(A.weeks.map(w => (w.days.find(d => d.type === 'Q') || {}).title));
+  assert.ok(titles.size >= 7, 'track session bervariasi');
+});

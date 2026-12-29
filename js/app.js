@@ -169,7 +169,7 @@
 
   function dayCell(d, opts) {
     var st = d.status || (d.date && d.type !== 'R' && loggedOn(d.date).length ? 'done' : '');
-    var cls = 'day ' + d.type + (d.date === TODAY ? ' today-mark' : '') + (st ? ' st-' + st : '') + (st === 'done' ? ' done' : '');
+    var cls = 'day ' + d.type + (d.strength ? ' strength' : '') + (d.date === TODAY ? ' today-mark' : '') + (st ? ' st-' + st : '') + (st === 'done' ? ' done' : '');
     var tag = st === 'done' && d.movedFrom ? 'dari ' + shortDay(d.movedFrom)
       : st === 'pending' && d.movedFrom ? '↻ dari ' + shortDay(d.movedFrom)
       : st === 'rescheduled' ? '→ ' + shortDay(d.movedTo)
@@ -467,7 +467,7 @@
       ['Sesi lari', sm.runs + (sm.quality ? ' · ' + sm.quality + ' kunci' : '')],
       ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–'],
       ['Waktu lari', '±' + SC.fmtDuration(sm.minutes)],
-      ['Intensitas', w.hardPct + '%' + (' (≤25%)')]
+      ['Intensitas', w.hardPct + '%' + (state.plan.opts.style === 'club' ? ' (≤32%)' : ' (≤25%)')]
     ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('');
     $('sch-grid').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi, rich: true, paces: paces }); }).join('');
     var pick = w.days.find(function (d) { return d.date === TODAY; }) || w.days.find(function (d) { return d.type !== 'R' && (!d.status || d.status === 'pending'); }) || w.days[0];
@@ -688,7 +688,7 @@
     if (o) {
       $('p-goal').value = o.goal; $('p-km').value = o.currentKm;
       $('p-level').value = o.level;
-      $('p-style').value = o.style === 'kenya' ? 'kenya' : 'standard';
+      $('p-style').value = o.style === 'kenya' || o.style === 'club' ? o.style : 'standard';
       setRunDays(o.runDays && o.runDays.length ? o.runDays : P.defaultRunDays(o.days, o.longDay), o.longDay);
       if (o.raceDate) $('p-date').value = o.raceDate;
     } else if (!$('p-date').value) {
@@ -758,7 +758,7 @@
     }
     var pl = state.plan;
     $('plan-chart').innerHTML = planChart();
-    $('plan-summary').textContent = P.GOALS[pl.opts.goal].label + ' · ' + pl.weeks.length + ' minggu · puncak ' + num(pl.peakKm) + ' km' + (pl.opts.style === 'kenya' ? ' · gaya Kenya' : '');
+    $('plan-summary').textContent = P.GOALS[pl.opts.goal].label + ' · ' + pl.weeks.length + ' minggu · puncak ' + num(pl.peakKm) + ' km' + (pl.opts.style === 'kenya' ? ' · gaya Kenya' : pl.opts.style === 'club' ? ' · gaya klub' : '');
     var ad = (pl.adaptations || []).slice().reverse();
     $('adapt-list').innerHTML = ad.length ? ad.map(function (a) {
       var d = DECISION[a.decision];

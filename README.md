@@ -29,6 +29,18 @@ Generator memakai pustaka ±40 format sesi yang dirotasi tiap minggu (tanpa acak
 
 Format sesi diskalakan dengan volume mingguan. Porsi intensitas dijaga ≤25%: bila lewat, sesi kunci kedua lalu long run diturunkan. Easy run mencantumkan batas atas pace agar tidak masuk zona abu-abu.
 
+### Gaya klub (format pelatih)
+Pilihan ketiga di **Rencana → Gaya latihan** meniru format program klub (contoh: HM JRF 2026). Kerangka mingguannya:
+- **Track session**, satu per minggu, dengan format berganti:
+  - Build: 2×3,2 km + 1 mnt all-out, 3×3 km, 5 + 3 + 2 km, 2×4 km + 1,2/2 km
+  - Peak: tempo 7 km, 2×4 km, 3×3 km race pace
+  - Taper: 3×1,6 km, 4×1 km race pace + strides
+- **Strength & teknik** di hari tanpa lari: drills, kekuatan, dan core.
+- **Recovery run** dan **easy run**.
+- **Long run berstruktur**: easy + 6–8×1 km tempo, blok 6–10 km tempo, MAX LR, dan 6 km tempo/race pace + 2 km all-out saat taper.
+
+Setiap sesi memakai WU 20 mnt jogging + drills dan CD flexibility. Skala Grup A/B/C mengikuti level (lanjut/menengah/pemula). Program ≤12 minggu langsung masuk format build. Porsi intensitas maksimal 32%; bila lewat, long run dibuat santai.
+
 ### Hari lari pilihan pelari
 Pelari mencentang 3–6 hari yang bisa dipakai lari (mis. Sen, Rab, Jum, Min) dan memilih hari long run di antaranya. Coach membagi peran secara otomatis: long run di hari pilihan, 1–2 sesi kualitas ditempatkan sejauh mungkin dari long run dan satu sama lain (hindari sehari setelah long run, ≥48 jam antar sesi keras), sisanya easy.
 
