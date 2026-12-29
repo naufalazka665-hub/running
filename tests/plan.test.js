@@ -199,3 +199,13 @@ test('program campuran (default aplikasi): bervariasi, aman, ada strength', () =
     assert.ok(titles.size >= 14, `${goal} ${km}: hanya ${titles.size} format`);
   }
 });
+
+test('setiap minggu ada unsur kecepatan (di luar pemanasan)', () => {
+  const SPEED = /strides|stride|sprint|×(100|150|200|300|400) ?m|30\/30|all-out|mona|2-1-30/i;
+  const txt = d => ((d.title || '') + ' ' + (d.desc || '')).replace(/Pemanasan[^.]*strides\./g, '');
+  for (const style of ['mix', 'standard', 'kenya', 'club']) for (const goal of ['5k', '10k', 'half', 'marathon'])
+    for (const days of [3, 4, 5, 6]) for (const km of [25, 60]) {
+      const p = P.generatePlan({ goal, weeks: 16, currentKm: km, days, level: 'intermediate', style, longDay: 6, startDate: '2027-01-04', vdot: 50 });
+      p.weeks.forEach(w => assert.ok(w.days.some(d => (d.km > 0 || /strides/.test(d.desc || '')) && SPEED.test(txt(d))), `${style} ${goal} ${days} hari ${km} km minggu ${w.index}`));
+    }
+});

@@ -17,6 +17,9 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
 | **Pustaka sains** (dibuka dari Profil) | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
+### Speed setiap minggu
+Setiap minggu dijamin punya unsur kecepatan di luar pemanasan: strides, sprint tanjakan, rep 100–400 m, 30/30, atau 1 mnt all-out. Bila sesi minggu itu belum memuatnya, satu easy run (bukan hari setelah atau sebelum sesi berat) diberi tambahan bergiliran: strides, 8×200 m, sprint tanjakan, atau 6×150 m. Tambahan ini tetap menghormati batas intensitas 25%; bila sudah mepet, yang dipakai strides.
+
 ### Program campuran otomatis
 Tidak ada pilihan gaya: setiap rencana baru otomatis mencampur tiga sumber, bergiliran per minggu sesuai fase:
 - **Pustaka standar** (Daniels/Seiler)

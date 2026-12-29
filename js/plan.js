@@ -550,6 +550,41 @@
     return pools[((ctx.wi || 0) + 2) % pools.length]();
   }
 
+
+  // ---------- Unsur kecepatan mingguan ----------
+  // Setiap minggu wajib ada lari cepat pendek (strides, sprint, rep 100–400 m, 30/30, all-out):
+  // menjaga ekonomi, rekrutmen otot cepat, dan form saat lelah. Pemanasan "+ 4 strides" tidak dihitung.
+  var SPEED_RE = /strides|stride|sprint|×(100|150|200|300|400) ?m|30\/30|all-out|mona|2-1-30/i;
+  function hasSpeed(d) { return d.km > 0 && SPEED_RE.test(((d.title || '') + ' ' + (d.desc || '')).replace(/Pemanasan[^.]*strides\./g, '')); }
+  function speedAddon(km, paces, i) {
+    var v = i % 4;
+    if (v === 3) return { type: 'E', title: 'Easy + 6×150 m', km: km, hardKm: 0.5, zone: 'Z2 + R', rpe: '2–3 (rep 8)',
+      desc: round1(Math.max(3, km - 1.5)) + ' km easy' + paceTxt(paces, 'E') + ', lalu 6×150 m cepat (±pace 1500 m), jalan/jog 150 m. Unsur kecepatan minggu ini.' };
+    if (v === 0) return strides(km, paces);
+    if (v === 1) return { type: 'E', title: 'Easy + 8×200 m', km: km, hardKm: 0.8, zone: 'Z2 + R', rpe: '2–3 (rep 7–8)',
+      desc: round1(Math.max(3, km - 2)) + ' km easy' + paceTxt(paces, 'E') + ', lalu 8×200 m' + paceTxt(paces, 'R') + ', jog 200 m. Unsur kecepatan minggu ini: cepat tapi rileks.' };
+    return { type: 'E', title: 'Easy + sprint tanjakan', km: km, hardKm: 0.3, zone: 'Z2 + neuromuskular', rpe: '2–3 (sprint 8–9)',
+      desc: km + ' km easy' + paceTxt(paces, 'E') + ', di akhir 6×10 dtk sprint tanjakan, jalan turun pulih penuh. Unsur kecepatan minggu ini.' };
+  }
+  function ensureSpeed(days, paces, i) {
+    if (days.some(hasSpeed)) return;
+    var hardDow = days.filter(function (d) { return d.type === 'Q' || d.type === 'L' || d.type === 'RACE'; }).map(function (d) { return d.dow; });
+    var raceDow = (days.find(function (d) { return d.type === 'RACE'; }) || {}).dow;
+    var score = function (d) {
+      return (hardDow.indexOf(d.dow - 1) >= 0 ? 2 : 0) + (hardDow.indexOf(d.dow + 1) >= 0 ? 1 : 0) + (/Recovery/.test(d.title) ? 3 : 0);
+    };
+    var cands = days.filter(function (d) { return d.type === 'E' && d.km > 0 && (raceDow === undefined || d.dow < raceDow); })
+      .sort(function (a, b) { return score(a) - score(b) || b.km - a.km; });
+    if (cands.length) {
+      var e = cands[0], add = speedAddon(e.km, paces, i);
+      var tot = days.reduce(function (a, d) { return a + d.km; }, 0), hk = days.reduce(function (a, d) { return a + (d.type === 'RACE' ? 0 : d.hardKm || 0); }, 0);
+      days[e.dow] = Object.assign({ dow: e.dow }, tot > 0 && (hk + add.hardKm) / tot <= 0.25 ? add : strides(e.km, paces));
+      return;
+    }
+    var t = days.find(function (d) { return d.type === 'Q'; }) || days.find(function (d) { return d.type === 'L'; });
+    if (t) t.desc += ' Tutup dengan 6×100 m strides setelah pendinginan (unsur kecepatan minggu ini).';
+  }
+
   /** Susun 7 hari untuk satu minggu. v: { km, cutback, taper }. */
   function buildWeek(o, i, v, phase, weekInPhase, isRaceWeek) {
     var goal = GOALS[o.goal];
@@ -613,7 +648,7 @@
       else if (mix) {
         // sehari setelah sesi kunci: recovery sangat pelan; satu easy lain diberi strides
         var qd = slots.find(function (x) { return roles[x] === 'Q'; });
-        assigned[d] = d === (qd + 1) % 7 ? kRecovery(km, paces) : (k === easySlots.length - 1 && easySlots.length >= 2 && phase !== 'taper' && i % 2 === 0 ? strides(km, paces) : easyRun(km, paces));
+        assigned[d] = d === (qd + 1) % 7 ? kRecovery(km, paces) : (k === easySlots.length - 1 && easySlots.length >= 2 && phase !== 'taper' && i % 2 === 0 ? Object.assign(easyRun(km, paces), { speedSlot: true }) : easyRun(km, paces));
       }
       else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
     });
@@ -650,6 +685,13 @@
       if (q2 !== undefined && hardOf() > 0.25) assigned[q2] = strides(assigned[q2].km, paces);
     }
 
+    // tambahan kecepatan di easy run, dipasang setelah batas intensitas; strides bila sudah mepet 25%
+    Object.keys(assigned).forEach(function (dow) {
+      if (!assigned[dow].speedSlot) return;
+      var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; });
+      var add = speedAddon(assigned[dow].km, paces, Math.floor(i / 2));
+      assigned[dow] = t > 0 && (h + add.hardKm) / t <= 0.25 ? add : strides(assigned[dow].km, paces);
+    });
     Object.keys(assigned).forEach(function (dow) {
       days[dow] = Object.assign({ dow: Number(dow) }, assigned[dow]);
     });
@@ -700,6 +742,8 @@
       var drop = easies[0];
       days[drop.dow] = { dow: drop.dow, type: 'R', title: 'Istirahat', desc: 'Hari lari diganti istirahat karena volume minggu ini diturunkan.', km: 0, hardKm: 0 };
     }
+
+    ensureSpeed(days, paces, i);
 
     var total = sumKm();
     var hard = days.reduce(function (a, d) { return a + (d.type === 'RACE' ? 0 : d.hardKm); }, 0);
