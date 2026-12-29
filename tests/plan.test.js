@@ -124,3 +124,39 @@ test('gaya standar tidak berubah oleh fitur gaya Kenya', () => {
   const p = P.generatePlan({ goal: 'half', weeks: 12, currentKm: 40, days: 5, level: 'intermediate', longDay: 6, startDate: '2026-12-21', vdot: 50 });
   assert.ok(!p.weeks.some(w => w.days.some(d => /Recovery|Kenya|progresif ala/.test(d.title))));
 });
+
+test('variasi: sesi kunci berganti tiap minggu dan banyak format berbeda', () => {
+  for (const goal of ['5k', '10k', 'half', 'marathon']) {
+    const p = P.generatePlan({ goal, weeks: 16, currentKm: 50, days: 5, level: 'intermediate', longDay: 6, startDate: '2026-12-28', vdot: 52 });
+    const titles = new Set();
+    let prev = {};
+    p.weeks.forEach(w => {
+      w.days.forEach(d => {
+        if (d.type === 'Q' || d.type === 'L') titles.add(d.title);
+      });
+      if (w.phase === 'build' || w.phase === 'peak') {
+        const q = w.days.filter(d => d.type === 'Q').map(d => d.title).join('|');
+        if (!w.cutback && prev.phase === w.phase && !prev.cutback) assert.notStrictEqual(q, prev.q, `${goal} minggu ${w.index} sama dengan minggu sebelumnya`);
+        prev = { q, phase: w.phase, cutback: w.cutback };
+      }
+    });
+    assert.ok(titles.size >= 10, `${goal}: hanya ${titles.size} format`);
+  }
+});
+
+test('gaya standar: porsi intensitas ≤25% kecuali minggu lomba', () => {
+  for (const goal of ['5k', '10k', 'half', 'marathon']) for (const km of [25, 45, 70]) for (const days of [4, 5, 6]) {
+    const p = P.generatePlan({ goal, weeks: 14, currentKm: km, days, level: 'intermediate', longDay: 6, startDate: '2026-12-28', vdot: 50 });
+    p.weeks.slice(0, -1).forEach(w => assert.ok(w.hardPct <= 26, `${goal} ${km} km ${days} hari minggu ${w.index}: ${w.hardPct}%`));
+  }
+});
+
+test('variasi: dua sesi kunci dalam satu minggu tidak memakai format yang sama', () => {
+  for (const goal of ['5k', '10k', 'half', 'marathon']) for (const km of [30, 60, 90]) {
+    const p = P.generatePlan({ goal, weeks: 20, currentKm: km, days: 6, level: 'advanced', longDay: 6, startDate: '2026-12-28', vdot: 52 });
+    p.weeks.forEach(w => {
+      const q = w.days.filter(d => d.type === 'Q').map(d => d.title);
+      assert.strictEqual(new Set(q).size, q.length, `${goal} ${km} minggu ${w.index}: ${q}`);
+    });
+  }
+});

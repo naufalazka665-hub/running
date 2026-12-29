@@ -126,7 +126,7 @@
 
   function easyRun(km, paces) {
     return { type: 'E', title: 'Easy run', km: km, hardKm: 0, zone: 'Z2', rpe: '2–3',
-      desc: km + ' km santai' + paceTxt(paces, 'E') + '. Bisa ngobrol (talk test).' };
+      desc: km + ' km santai' + paceTxt(paces, 'E') + '. Bisa ngobrol (talk test).' + (paces ? ' Jangan lebih cepat dari ' + S.fmtPace(paces.E.fast) + '/km: di atas itu sudah zona abu-abu.' : '') };
   }
 
   function strides(km, paces) {
@@ -214,36 +214,154 @@
     return w;
   }
 
+  // ---------- Pustaka sesi variatif (gaya standar) ----------
+  // Setiap kategori punya beberapa format; minggu ke-i memakai format (i + salt) mod n, jadi sesi
+  // berganti tiap minggu tanpa acak (rencana tetap sama bila dibuat ulang/diadaptasi).
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function pt(paces, key, off) {
+    if (!paces) return '';
+    var base = key === 'E' ? paces.E.fast : paces[key].pace;
+    return ' @ ' + S.fmtPace(base + (off || 0)) + '/km';
+  }
+  function pick(list, ctx, salt) { return list[((ctx.wi || 0) + (salt || 0)) % list.length]; }
+  function qs(title, workKm, recKm, hardKm, zone, rpe, main, why, wu) {
+    wu = wu === undefined ? WU : wu;
+    return { type: 'Q', title: title, km: round1(wu + workKm + recKm + CD), hardKm: round1(hardKm), zone: zone, rpe: rpe,
+      desc: 'Pemanasan ' + wu + ' km' + (wu >= 2 ? ' + 4 strides' : '') + '. ' + main + '. Pendinginan ' + CD + ' km.' + (why ? ' Tujuan: ' + why : '') };
+  }
+  var JOG = 0.15; // km per menit jog pemulihan (±6:40/km)
+
+  // VO2max (pace I): 3–8 km kerja, ±8% volume mingguan (Daniels)
+  function libVo2(ctx) {
+    var pc = ctx.paces, iKm = clamp(ctx.weekKm * 0.08, 3, 8);
+    return pick([
+      function () { var n = Math.max(4, Math.round(iKm)); return qs(n + '×1 km VO2max', n, n * 2.5 * JOG, n, 'Z5 (I)', '8', n + '×1 km' + pt(pc, 'I') + ', jog 2:30 mnt', 'kapasitas aerobik maksimal; tiap rep 3–4 menit di VO2max.'); },
+      function () { var n = Math.max(5, Math.round(iKm / 0.8)); return qs(n + '×800 m', n * 0.8, n * 2 * JOG, n * 0.8, 'Z5 (I)', '8', n + '×800 m' + pt(pc, 'I') + ', jog 2 mnt', 'VO2max dengan rep lebih pendek, fokus ritme rileks.'); },
+      function () { var n = Math.max(3, Math.round(iKm / 1.2)); return qs(n + '×1,2 km', n * 1.2, n * 3 * JOG, n * 1.2, 'Z5 (I)', '8–9', n + '×1,2 km' + pt(pc, 'I', 2) + ', jog 3 mnt', 'rep panjang VO2max; jaga split tiap rep sama.'); },
+      function () { var big = iKm >= 5.5, w = big ? 6.4 : 3.6; return qs('Piramida ' + (big ? '400→1600→400' : '400→1200→400'), w, w * 2.2 * JOG / 0.8 * 0.5, w, 'Z5 (I)', '8', (big ? '400-800-1200-1600-1200-800-400 m' : '400-800-1200-800-400 m') + pt(pc, 'I') + ' (400 m sedikit lebih cepat), jog separuh durasi rep', 'variasi rangsang VO2max; turunan piramida melatih finis saat lelah.'); },
+      function () { var n = clamp(Math.round(iKm * 1.4), 6, 10); return qs(n + '×90 dtk tanjakan', n * 0.35, n * 0.3, n * 0.35, 'Z5 (usaha I)', '8', n + '×90 dtk menanjak (3–6%) dengan usaha setara pace I, jog turun sebagai pemulihan', 'kekuatan & VO2max dengan benturan lebih kecil.'); }
+    ], ctx, 1)();
+  }
+  // Threshold (pace T): ±10% volume, maks 10 km (Daniels); format dari riwayat pelari (3×3 km, 2×4 km + 2 km)
+  function libThr(ctx) {
+    var pc = ctx.paces, tKm = clamp(ctx.weekKm * 0.1, 4, 10);
+    return pick([
+      function () { var n = Math.max(4, Math.round(tKm)); return qs(n + '×1 km cruise', n, n * JOG, n, 'Z4 (T)', '6–7', n + '×1 km' + pt(pc, 'T') + ', jog 60 dtk', 'ambang laktat dengan istirahat pendek (cruise intervals).'); },
+      function () { var r = tKm >= 6 ? 3 : 2, n = Math.max(2, Math.round(tKm / r)); return qs(n + '×' + r + ' km threshold', n * r, n * 2 * JOG, n * r, 'Z4 (T)', '6–7', n + '×' + r + ' km' + pt(pc, 'T') + ', jog 2 mnt', 'tahan pace threshold lebih lama per rep.'); },
+      function () { var a = tKm >= 9 ? 4 : tKm >= 7 ? 3 : 2, t = tKm >= 7 ? 2 : 1; return qs('2×' + a + ' km + ' + t + ' km cutdown', 2 * a + t, 2 * 2 * JOG, 2 * a + t, 'Z4 → Z5', '7', '2×' + a + ' km' + pt(pc, 'T') + ', jog 2 mnt, lalu ' + t + ' km' + pt(pc, '10K'), 'finis lebih cepat saat sudah lelah, kebalikan kebiasaan positive split.'); },
+      function () { var k = round1(Math.min(tKm, 8)); return qs('Tempo ' + k + ' km', k, 0, k, 'Z4 (T)', '6–7', 'Tempo kontinu ' + k + ' km' + pt(pc, 'T') + ', split rata (±3 dtk/km)', 'daya tahan di ambang laktat; latih pacing rata.'); },
+      function () { var lv = tKm >= 9 ? [4, 3, 2, 1] : tKm >= 6 ? [3, 2, 1] : [2, 1.5, 1], keys = lv.length === 4 ? ['HM', 'T', '10K', '5K'] : ['T', '10K', '5K'], tot = lv.reduce(function (a, b) { return a + b; }, 0);
+        return qs('Cutdown ' + lv.join('-').replace(/\./g, ',') + ' km', tot, (lv.length - 1) * 1.5 * JOG, tot, 'Z3 → Z5', '6 → 8', lv.map(function (k, j) { return String(k).replace('.', ',') + ' km' + pt(pc, keys[j]); }).join(', ') + ', jog 90 dtk', 'tiap blok lebih cepat: melatih finis kuat.'); },
+      function () { var a = Math.max(2, Math.round(tKm / 2)); return qs('Tempo negative split', 2 * a, 0, 2 * a, 'Z3 → Z4', '6–7', a + ' km' + pt(pc, 'HM', 8) + ' lalu langsung ' + a + ' km' + pt(pc, 'T'), 'paruh kedua lebih cepat; latihan pacing untuk lomba.'); }
+    ], ctx, 2)();
+  }
+  // Spesifik lomba (fase peak)
+  function libSpecific(ctx) {
+    var pc = ctx.paces, g = ctx.goal, wk = ctx.weekKm;
+    if (g === '5k') return pick([
+      function () { return qs('5×1 km @5K', 5, 5 * 2 * JOG, 5, 'Spesifik 5K', '8', '5×1 km' + pt(pc, '5K') + ', jog 2 mnt', 'nyaman di pace lomba 5K.'); },
+      function () { return qs('12×400 m @5K', 4.8, 12 * 0.75 * JOG, 4.8, 'Spesifik 5K', '8', '12×400 m' + pt(pc, '5K', -3) + ', jog 45 dtk', 'pace lomba dengan istirahat pendek.'); },
+      function () { return qs('3×1,6 km @5K', 4.8, 3 * 3 * JOG, 4.8, 'Spesifik 5K', '8–9', '3×1,6 km' + pt(pc, '5K') + ', jog 3 mnt', 'rep panjang di pace lomba.'); }
+    ], ctx, 3)();
+    if (g === '10k') return pick([
+      function () { var n = wk >= 50 ? 5 : 4; return qs(n + '×2 km @10K', n * 2, n * 1.5 * JOG, n * 2, 'Spesifik 10K', '7–8', n + '×2 km' + pt(pc, '10K') + ', jog 90 dtk', 'daya tahan di pace lomba 10K.'); },
+      function () { return qs('3×3 km @10K', 9, 3 * 2 * JOG, 9, 'Spesifik 10K', '8', '3×3 km' + pt(pc, '10K', 2) + ', jog 2 mnt', 'blok panjang di pace lomba.'); },
+      function () { return qs('8×1 km @10K', 8, 8 * JOG, 8, 'Spesifik 10K', '7–8', '8×1 km' + pt(pc, '10K', -2) + ', jog 60 dtk', 'pace lomba dengan istirahat pendek.'); },
+      function () { return qs('Simulasi 10K 4-3-2', 9, 2 * 1.5 * JOG, 9, 'Spesifik 10K', '7 → 9', '4 km' + pt(pc, '10K', 5) + ', 3 km' + pt(pc, '10K') + ', 2 km' + pt(pc, '10K', -5) + ', jog 90 dtk', 'pacing lomba: mulai terkontrol, finis cepat.'); }
+    ], ctx, 3)();
+    if (g === 'half') return pick([
+      function () { var n = wk >= 55 ? 3 : 2; return qs(n + '×5 km @HM', n * 5, (n - 1) * 1, n * 5, 'Spesifik HM', '7', n + '×5 km' + pt(pc, 'HM') + ', 1 km float' + pt(pc, 'M', 15), 'daya tahan spesifik half marathon.'); },
+      function () { return qs('2×6 km @HM', 12, 2 * 3 * JOG, 12, 'Spesifik HM', '7', '2×6 km' + pt(pc, 'HM') + ', jog 3 mnt', 'blok panjang di pace lomba.'); },
+      function () { return qs('4×3 km @HM', 12, 4 * 1.5 * JOG, 12, 'Spesifik HM', '6–7', '4×3 km' + pt(pc, 'HM', -3) + ', jog 90 dtk', 'volume pace lomba dengan istirahat pendek.'); },
+      function () { return qs('Simulasi pacing HM 10 km', 10, 0, 10, 'Spesifik HM', '6 → 8', '5 km' + pt(pc, 'HM', 8) + ' lalu 5 km' + pt(pc, 'HM', -3) + ', tanpa jeda', 'latihan anti positive split: km awal sengaja lebih pelan.'); }
+    ], ctx, 3)();
+    return pick([
+      function () { var k = wk >= 70 ? 8 : 6; return qs('2×' + k + ' km @M', 2 * k, 1, k, 'M pace', '6', '2×' + k + ' km' + pt(pc, 'M') + ', 1 km float' + pt(pc, 'M', 20), 'pace marathon & ekonomi bahan bakar.'); },
+      function () { return qs('3×5 km @M', 15, 2, 7.5, 'M pace', '6', '3×5 km' + pt(pc, 'M') + ', 1 km float', 'volume pace lomba.'); },
+      function () { var k = clamp(Math.round(wk * 0.2), 10, 16); return qs(k + ' km @M kontinu', k, 0, k / 2, 'M pace', '6', k + ' km kontinu' + pt(pc, 'M') + ', latih gel tiap 25–30 mnt', 'gladi resik pace & nutrisi lomba.'); }
+    ], ctx, 3)();
+  }
+  // Kecepatan & ekonomi (R)
+  function libSpeed(ctx) {
+    var pc = ctx.paces;
+    return pick([
+      function () { return qs('10×200 m', 2, 10 * 0.2, 2, 'R', '8', '10×200 m' + pt(pc, 'R') + ', jog 200 m', 'kecepatan & ekonomi lari, pulih penuh.'); },
+      function () { return qs('8×300 m', 2.4, 8 * 0.3, 2.4, 'R', '8', '8×300 m' + pt(pc, 'R') + ', jog 300 m', 'kecepatan dengan form rileks.'); },
+      function () { return qs('6×400 m', 2.4, 6 * 0.4, 2.4, 'R', '8', '6×400 m' + pt(pc, 'R', 3) + ', jog 400 m', 'kecepatan lomba pendek.'); }
+    ], ctx, 4)();
+  }
+  // Fase base: rangsang ringan & bervariasi
+  function libBase(ctx) {
+    var pc = ctx.paces, wk = ctx.weekKm, ek = round1(Math.max(5, wk * 0.13));
+    return pick([
+      function () { return hills(ek); },
+      function () { return qs('Mona fartlek', 4, 0, 2.4, 'Z3–Z5', '7', 'Mona fartlek 20 mnt: 2×90 dtk, 4×60 dtk, 4×30 dtk, 4×15 dtk cepat; float (bukan jog lambat) dengan durasi sama', 'variasi kecepatan tanpa jam rumit.'); },
+      function () { return qs('Fartlek 2-1-30', 3 * 3.5 * 0.25 + 1, 0, 2.4, 'Z3–Z5', '7', '3 set: 2 mnt' + pt(pc, 'T') + ', 1 mnt' + pt(pc, '10K') + ', 30 dtk' + pt(pc, '5K') + '; jog 1 mnt antar-rep, 3 mnt antar-set', 'mengenalkan pace cepat secara bertahap.'); },
+      function () { return strides(ek, pc); }
+    ], ctx, 5)();
+  }
+  function libAerobic(ctx) {
+    var pc = ctx.paces, wk = ctx.weekKm;
+    return pick([
+      function () { var km = round1(clamp(wk * 0.18, 8, 16)), t = round1(km / 3); return { type: 'Q', title: 'Progression run', km: km, hardKm: round1(t * 0.8), zone: 'Z2 → Z4', rpe: '3 → 7', desc: km + ' km dibagi tiga: ' + t + ' km' + pt(pc, 'E', 20) + ', ' + t + ' km' + pt(pc, 'M') + ', ' + t + ' km' + pt(pc, 'T') + '. Tujuan: daya tahan & selesai lebih cepat dari mulai.' }; },
+      function () { var km = round1(clamp(wk * 0.16, 7, 14)); return { type: 'Q', title: 'Steady state', km: km, hardKm: round1(km * 0.4), zone: 'Z3 (M+)', rpe: '5', desc: '1,5 km pemanasan lalu ' + round1(km - 2.5) + ' km' + pt(pc, 'M', 15) + ', 1 km pendinginan. Tujuan: aerobik kuat tanpa sekeras tempo.' }; },
+      function () { return libBase(Object.assign({}, ctx, { wi: (ctx.wi || 0) + 2 })); }
+    ], ctx, 6)();
+  }
+
+  /** Long run bervariasi: format bergiliran per minggu, makin spesifik mendekati lomba. */
+  function longVariant(km, ctx) {
+    var pc = ctx.paces, g = ctx.goal, p = ctx.phase;
+    var easy = function () { return { type: 'L', title: 'Long run santai', km: km, hardKm: 0, zone: 'Z2', rpe: '3–4', desc: km + ' km' + pt(pc, 'E', 15) + ' atau lebih pelan. Latih minum & karbohidrat bila >75 mnt.' + (pc ? ' Jangan lebih cepat dari ' + S.fmtPace(pc.E.fast) + '/km.' : '') }; };
+    if (ctx.cutback || p === 'taper' || km < 10) return easy();
+    var prog = function () { var f = round1(km * 0.25); return { type: 'L', title: 'Long run progresif', km: km, hardKm: round1(f * 0.6), zone: 'Z2 → M', rpe: '3 → 6', desc: km + ' km: ' + round1(km - f) + ' km easy, naik bertahap, ' + f + ' km terakhir' + pt(pc, 'M') + '.' }; };
+    var finish = function () { var f = km >= 16 ? 3 : 2; return { type: 'L', title: 'Long run fast finish', km: km, hardKm: f, zone: 'Z2 → HM', rpe: '3 → 7', desc: round1(km - f) + ' km easy lalu ' + f + ' km' + pt(pc, 'HM') + '. Melatih kaki cepat saat lelah, bekal paruh akhir lomba.' }; };
+    var surges = function () { return { type: 'L', title: 'Long run + surges', km: km, hardKm: 1.5, zone: 'Z2 + Z4', rpe: '3–4 (surge 7)', desc: km + ' km easy; di paruh kedua sisipkan 6×1 mnt' + pt(pc, '10K') + ' tiap ±10 mnt, kembali easy setelahnya.' }; };
+    var mblocks = function () { var b = km >= 24 ? 6 : km >= 18 ? 5 : 4, n = km >= 22 ? 3 : 2; return { type: 'L', title: 'Long run blok M', km: km, hardKm: round1(n * b / 2), zone: 'Z2 + M', rpe: '6', desc: km + ' km: ' + n + '×' + b + ' km' + pt(pc, 'M') + ' di paruh kedua, 1–2 km easy di antaranya. Gel/minum tiap 25 mnt seperti saat lomba.' }; };
+    var hmblocks = function () { return { type: 'L', title: 'Long run + blok HM', km: km, hardKm: 6, zone: 'Z2 + HM', rpe: '6–7', desc: km + ' km: setelah 6–8 km easy, 2×3 km' + pt(pc, 'HM') + ' (jog 1 km), sisanya easy.' }; };
+    var alt = function () { var a = Math.min(10, Math.floor((km - 6) / 2) * 2); return { type: 'L', title: 'Long run selang-seling', km: km, hardKm: round1(a / 2 * 0.6), zone: 'Z2 / M', rpe: '5–6', desc: '6 km easy lalu ' + a + ' km selang-seling: 1 km' + pt(pc, 'M') + ' / 1 km' + pt(pc, 'M', 30) + ', sisanya easy. Melatih ganti ritme tanpa berhenti.' }; };
+    if (p === 'base') return pick([easy, easy, prog, surges], ctx, 7)();
+    if (p === 'build') return pick(g === 'marathon' || g === 'half' ? [prog, easy, finish, alt] : [prog, easy, finish, surges], ctx, 7)();
+    if (g === 'marathon') return pick([mblocks, easy, prog, mblocks], ctx, 7)();
+    if (g === 'half') return pick([hmblocks, prog, easy, finish], ctx, 7)();
+    return pick([easy, surges, finish], ctx, 7)();
+  }
+
   /** Pilih sesi kualitas berdasarkan fase, target lomba, dan slot (Q / Q2). */
   function qualitySession(slot, ctx) {
     var p = ctx.phase, g = ctx.goal, wk = ctx.weekKm, pc = ctx.paces, n = ctx.weekInPhase;
+    var short = g === '5k' || g === '10k';
     if (ctx.cutback) {
-      return slot === 'Q' ? strides(round1(Math.max(5, wk * 0.12)), pc) : easyRun(round1(Math.max(4, wk * 0.1)), pc);
+      return slot === 'Q' ? libBase(ctx) : easyRun(round1(Math.max(4, wk * 0.1)), pc);
     }
     if (p === 'base') {
-      if (slot === 'Q') return n % 2 === 0 ? strides(round1(Math.max(5, wk * 0.13)), pc) : hills(round1(Math.max(5, wk * 0.13)));
-      return n >= 2 ? fartlek(wk) : easyRun(round1(Math.max(4, wk * 0.12)), pc);
+      if (slot === 'Q') return n === 0 ? strides(round1(Math.max(5, wk * 0.13)), pc) : libBase(ctx);
+      return n >= 2 ? libAerobic(ctx) : easyRun(round1(Math.max(4, wk * 0.12)), pc);
     }
     if (p === 'build') {
-      if (slot === 'Q') return threshold(wk, pc, n % 3);
-      if (g === 'marathon') return n % 2 === 0 ? racePace(g, wk, pc) : intervals(wk, pc, 1000);
-      return g === '5k' ? intervals(wk, pc, 800) : intervals(wk, pc, 1000);
+      if (slot === 'Q') return short ? libVo2(ctx) : libThr(ctx);
+      if (short) return libThr(ctx);
+      return g === 'half' ? pick([libVo2, libAerobic, libVo2], ctx, 8)(ctx) : pick([libAerobic, libVo2, libAerobic], ctx, 8)(ctx);
     }
     if (p === 'peak') {
-      if (g === '5k') return slot === 'Q' ? intervals(wk, pc, n % 2 ? 1000 : 800) : (n % 2 ? reps(wk, pc) : threshold(wk, pc, 0));
-      if (g === '10k') return slot === 'Q' ? (n % 2 ? racePace(g, wk, pc) : intervals(wk, pc, 1200)) : threshold(wk, pc, n % 3);
-      if (g === 'half') return slot === 'Q' ? racePace(g, wk, pc) : threshold(wk, pc, n % 3);
-      if (slot === 'Q') return threshold(wk, pc, n % 3);
-      // marathon: kualitas utama ada di long run; Q2 jadi medium-long run aerobik
+      if (slot === 'Q') return libSpecific(ctx);
+      if (g === '5k') return libSpeed(ctx);
+      if (g === '10k') return pick([libThr, libSpeed], ctx, 9)(ctx);
+      if (g === 'half') return pick([libThr, libVo2], ctx, 9)(ctx);
       var ml = round1(Math.max(8, Math.min(18, wk * 0.2)));
-      return Object.assign(easyRun(ml, pc), { title: 'Medium-long run', desc: ml + ' km aerobik' + paceTxt(pc, 'E') + '. Membangun daya tahan tanpa stres long run.' });
+      return pick([
+        function () { return Object.assign(easyRun(ml, pc), { title: 'Medium-long run', desc: ml + ' km aerobik' + paceTxt(pc, 'E') + '. Membangun daya tahan tanpa stres long run.' }); },
+        function () { return libThr(ctx); }
+      ], ctx, 9)();
     }
-    // taper: pertahankan intensitas, kurangi volume
+    // taper: pertahankan intensitas, kurangi volume (Bosquet 2007)
+    var key = g === 'half' ? 'HM' : g === 'marathon' ? 'M' : g === '10k' ? '10K' : '5K';
     if (slot === 'Q') {
-      var rk = g === 'marathon' || g === 'half' ? 3 : 4;
-      var key = g === 'half' ? 'HM' : g === 'marathon' ? 'M' : g === '10k' ? '10K' : '5K';
-      return { type: 'Q', title: 'Taper sharpener', km: round1(WU + CD + rk * 1.3), hardKm: rk, zone: 'Spesifik lomba', rpe: '6–7',
-        desc: 'Pemanasan ' + WU + ' km. ' + rk + '×1 km @ pace lomba' + paceTxt(pc, key) + ', jog 2 mnt. Volume turun, intensitas tetap (Bosquet 2007).' };
+      return pick([
+        function () { var rk = g === 'marathon' || g === 'half' ? 3 : 4; return qs('Taper ' + rk + '×1 km', rk, rk * 2 * JOG, rk, 'Spesifik lomba', '6–7', rk + '×1 km @ pace lomba' + paceTxt(pc, key) + ', jog 2 mnt', 'tetap tajam, volume turun.'); },
+        function () { return qs('Taper 2×2 km', 4, 2 * JOG, 4, 'Spesifik lomba', '6–7', '2×2 km @ pace lomba' + paceTxt(pc, key) + ', jog 2 mnt', 'rasakan ritme lomba sekali lagi.'); },
+        function () { return qs('Taper 6×400 m', 2.4, 6 * 0.4, 2.4, 'Z4–Z5', '7', '6×400 m' + pt(pc, '10K', -5) + ', jog 400 m', 'kaki tetap ringan tanpa lelah.'); }
+      ], ctx, 10)();
     }
     return strides(round1(Math.max(4, wk * 0.12)), pc);
   }
@@ -301,7 +419,7 @@
     var p = ctx.phase, g = ctx.goal, wk = ctx.weekKm, pc = ctx.paces, n = ctx.weekInPhase;
     if (role === 'L') return kLong(longKm, p, g, pc, ctx.cutback);
     if (ctx.cutback || p === 'taper') return qualitySession(role, ctx);
-    if (role === 'Q') return p === 'base' ? kFartlek(wk, pc) : kTrack(wk, pc, g, p, n);
+    if (role === 'Q') return p === 'base' ? kFartlek(wk, pc) : kTrack(wk, pc, g, p, ctx.wi);
     // Q2: hari kunci kedua
     if (p === 'base') return n % 2 ? kProgression(wk, pc) : kFartlek(wk * 0.8, pc);
     return p === 'build' && n % 2 ? kProgression(wk, pc) : kTempo(wk, pc, g, p);
@@ -316,7 +434,7 @@
     var longDow = Number(Object.keys(roles).find(function (k) { return roles[k] === 'L'; }));
     var nDays = runDays.length;
     var weekKm = round1(v.km);
-    var ctx = { phase: phase, goal: o.goal, weekKm: weekKm, paces: paces, weekInPhase: weekInPhase, cutback: v.cutback };
+    var ctx = { phase: phase, goal: o.goal, weekKm: weekKm, paces: paces, weekInPhase: weekInPhase, cutback: v.cutback, wi: i };
     var days = [];
     for (var d = 0; d < 7; d++) days.push({ dow: d, type: 'R', title: 'Istirahat', desc: 'Istirahat total atau mobilitas/jalan ringan. Adaptasi terjadi saat pemulihan.', km: 0, hardKm: 0 });
 
@@ -331,7 +449,7 @@
       var role = roles[dow];
       var sess;
       var kenya = o.style === 'kenya';
-      if (role === 'L') sess = kenya ? kenyaSession('L', ctx, longKm) : longRun(longKm, phase, o.goal, paces, weekInPhase);
+      if (role === 'L') sess = kenya ? kenyaSession('L', ctx, longKm) : longVariant(longKm, ctx);
       else if (role === 'Q' || role === 'Q2') sess = kenya ? kenyaSession(role, ctx) : qualitySession(role, ctx);
       else return;
       // sesi kualitas pada program 3 hari: hanya satu, bergantian T / I saat build-peak
@@ -352,6 +470,14 @@
       } else assigned[d] = (phase === 'base' && k === 0 && easySlots.length >= 2) ? strides(km, paces) : easyRun(km, paces);
     });
 
+    // Gaya standar: jaga porsi keras ≤25% volume; bila lewat, hari kunci kedua jadi easy + strides.
+    if (o.style !== 'kenya' && !isRaceWeek) {
+      var hardShare = function () { var t = 0, h = 0; Object.keys(assigned).forEach(function (k) { t += assigned[k].km; h += assigned[k].hardKm; }); return t > 0 ? h / t : 0; };
+      var q2s = slots.find(function (d) { return roles[d] === 'Q2'; });
+      if (q2s !== undefined && hardShare() > 0.25 && assigned[q2s].type === 'Q') assigned[q2s] = strides(round1(Math.min(longKm, Math.max(5, assigned[q2s].km * 0.8))), paces);
+      var ld = slots.find(function (d) { return roles[d] === 'L'; });
+      if (ld !== undefined && hardShare() > 0.25 && assigned[ld].hardKm > 0) assigned[ld] = longVariant(longKm, Object.assign({}, ctx, { cutback: true }));
+    }
     // Gaya Kenya punya 3 hari kunci; pada volume kecil porsi keras bisa melewati ~25%.
     // Turunkan hari kunci kedua bertahap: tempo/fartlek → progression → easy + strides.
     if (o.style === 'kenya' && !isRaceWeek) {

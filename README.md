@@ -17,6 +17,18 @@ Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, pe
 | **Profil & zona** | VDOT, pace E/M/T/I/R, zona HR Karvonen, prediksi lomba (VDOT & Riegel) | Daniels & Gilbert 1979, Tanaka 2001, Karvonen 1957, Riegel 1981 |
 | **Pustaka sains** (dibuka dari Profil) | 16 topik (fisiologi, 80/20, model latihan Kenya, taper, cedera, kekuatan, nutrisi, panas tropis, pacing, dll.) dengan tingkat bukti & referensi jurnal, plus pencarian | lihat `js/knowledge.js` |
 
+### Program variatif
+Generator memakai pustaka ±40 format sesi yang dirotasi tiap minggu (tanpa acak, jadi rencana tetap konsisten saat diadaptasi):
+- **VO2max:** 1 km, 800 m, 1,2 km, piramida, tanjakan 90 dtk.
+- **Threshold:** cruise 1 km, 2–3 km rep, 2×4 km + cutdown, tempo kontinu, cutdown 4-3-2-1, tempo negative split.
+- **Spesifik lomba** per jarak, misalnya 3×5 km @HM, 2×6 km @HM, simulasi pacing HM, 5×2 km @10K, 2×8 km @M.
+- **Kecepatan:** 200/300/400 m.
+- **Base:** hill sprints, Mona fartlek, fartlek 2-1-30.
+- **Aerobik:** progression run, steady state.
+- **Long run:** santai, progresif, fast finish, surges, selang-seling, blok M/HM.
+
+Format sesi diskalakan dengan volume mingguan. Porsi intensitas dijaga ≤25%: bila lewat, sesi kunci kedua lalu long run diturunkan. Easy run mencantumkan batas atas pace agar tidak masuk zona abu-abu.
+
 ### Hari lari pilihan pelari
 Pelari mencentang 3–6 hari yang bisa dipakai lari (mis. Sen, Rab, Jum, Min) dan memilih hari long run di antaranya. Coach membagi peran secara otomatis: long run di hari pilihan, 1–2 sesi kualitas ditempatkan sejauh mungkin dari long run dan satu sama lain (hindari sehari setelah long run, ≥48 jam antar sesi keras), sisanya easy.
 

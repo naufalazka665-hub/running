@@ -467,7 +467,7 @@
       ['Sesi lari', sm.runs + (sm.quality ? ' · ' + sm.quality + ' kunci' : '')],
       ['Long run', sm.longKm ? num(sm.longKm) + ' km' : '–'],
       ['Waktu lari', '±' + SC.fmtDuration(sm.minutes)],
-      ['Intensitas', w.hardPct + '%' + (state.plan.opts.style === 'kenya' ? ' (≤25%)' : ' (≤20%)')]
+      ['Intensitas', w.hardPct + '%' + (' (≤25%)')]
     ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('');
     $('sch-grid').innerHTML = w.days.map(function (d) { return dayCell(d, { week: wi, rich: true, paces: paces }); }).join('');
     var pick = w.days.find(function (d) { return d.date === TODAY; }) || w.days.find(function (d) { return d.type !== 'R' && (!d.status || d.status === 'pending'); }) || w.days[0];
