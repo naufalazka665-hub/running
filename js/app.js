@@ -84,7 +84,7 @@
     var vd = profileVdot(profile);
     var monday = P.mondayOf(new Date());
     var raceDate = S.addDays(monday, 7 * 7 + 6);
-    var opts = { goal: 'half', weeks: 12, currentKm: 25, days: 4, level: 'intermediate', vdot: vd, longDay: 6, raceDate: S.dayKey(raceDate) };
+    var opts = { goal: 'half', weeks: 12, currentKm: 25, days: 4, level: 'intermediate', vdot: vd, longDay: 6, raceDate: S.dayKey(raceDate), style: 'mix' };
     opts.startDate = P.startForRace(raceDate, opts.weeks);
     var plan = P.generatePlan(opts);
     plan.opts.startDate = S.dayKey(opts.startDate);
@@ -1217,8 +1217,27 @@
     if (runWeeklyReview(false)) { save('Minggu baru: program minggu ini sudah disesuaikan dengan latihan Anda minggu lalu.'); renderAll(); }
   }
 
+  /**
+   * Rencana yang dibuat generator versi lama diperbarui otomatis: minggu berjalan dan sesudahnya
+   * disusun ulang dengan program campuran terbaru. Minggu yang sudah lewat, volume, review, dan
+   * riwayat penyesuaian tidak berubah.
+   */
+  function upgradePlan() {
+    var plan = state.plan;
+    if (!plan || state.sample || plan.genVersion === P.GEN_VERSION) return false;
+    var last = plan.weeks[plan.weeks.length - 1].days[6].date;
+    if (last < TODAY) return false;
+    var from = Math.max(0, weekIdxOf(TODAY));
+    var vd = profileVdot(state.profile);
+    var changes = { style: 'mix' };
+    if (vd) changes.vdot = vd;
+    state.plan = Object.assign(P.adaptPlan(plan, from, changes), { reviews: plan.reviews, adaptations: plan.adaptations, snapshot: plan.snapshot, createdAt: plan.createdAt });
+    return true;
+  }
+
   function init() {
     state = load() || sampleState();
+    var upgraded = upgradePlan();
     var stravaOn = ST && ST.supported() && ST.connected();
     var hasCallback = ST && ST.supported() && /[?&](code|error)=/.test(location.search);
     // review mingguan berjalan di akhir startup(), setelah data akun & Strava masuk
@@ -1294,6 +1313,7 @@
 
     renderAll();
     renderSync();
+    if (upgraded) save('Program diperbarui ke versi terbaru: lebih variatif & ada speed tiap minggu. Minggu yang sudah lewat tidak diubah.');
     startup(hasCallback, stravaOn);
     renderLibrary([]);
     show((location.hash || '#today').slice(1));

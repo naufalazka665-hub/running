@@ -787,6 +787,7 @@
     });
     return {
       createdAt: new Date().toISOString(),
+      genVersion: GEN_VERSION,
       opts: o,
       peakKm: round1(curve.peakKm),
       weeks: weeks,
@@ -805,6 +806,7 @@
   function adaptPlan(plan, fromIdx, changes) {
     var o = Object.assign({}, plan.opts);
     if (changes.vdot) o.vdot = changes.vdot;
+    if (changes.style) o.style = changes.style;
     if (changes.runDays) {
       o.runDays = changes.runDays.slice().sort(function (a, b) { return a - b; });
       o.days = o.runDays.length;
@@ -848,9 +850,9 @@
       weeks.push(buildWeek(o, i, v, w.phase, w.weekInPhase || 0, i === plan.weeks.length - 1));
     });
 
-    var o2 = Object.assign({}, plan.opts, { vdot: o.vdot, runDays: o.runDays || plan.opts.runDays, days: o.days, longDay: o.longDay });
+    var o2 = Object.assign({}, plan.opts, { vdot: o.vdot, runDays: o.runDays || plan.opts.runDays, days: o.days, longDay: o.longDay, style: o.style });
     var peakKm = Math.max.apply(null, weeks.map(function (w) { return w.phase === 'taper' ? 0 : w.targetKm; }));
-    return Object.assign({}, plan, { opts: o2, weeks: weeks, peakKm: round1(peakKm) });
+    return Object.assign({}, plan, { opts: o2, weeks: weeks, peakKm: round1(peakKm), genVersion: GEN_VERSION });
   }
 
   /** Hari lari yang dipakai rencana (pilihan pelari atau pola bawaan). */
@@ -1081,7 +1083,11 @@
     return res;
   }
 
+  // Naikkan setiap kali isi sesi/generator berubah: rencana tersimpan akan diperbarui otomatis.
+  var GEN_VERSION = 5;
+
   var api = {
+    GEN_VERSION: GEN_VERSION,
     GOALS: GOALS,
     DAY_NAMES: DAY_NAMES,
     generatePlan: generatePlan,

@@ -209,3 +209,14 @@ test('setiap minggu ada unsur kecepatan (di luar pemanasan)', () => {
       p.weeks.forEach(w => assert.ok(w.days.some(d => (d.km > 0 || /strides/.test(d.desc || '')) && SPEED.test(txt(d))), `${style} ${goal} ${days} hari ${km} km minggu ${w.index}`));
     }
 });
+
+test('pembaruan rencana lama: gaya campuran tersimpan & bertahan saat adaptasi berikutnya', () => {
+  const old = P.generatePlan({ goal: 'half', weeks: 16, currentKm: 50, days: 5, level: 'intermediate', longDay: 6, startDate: '2027-01-04', vdot: 52 });
+  delete old.genVersion;
+  const up = P.adaptPlan(old, 2, { style: 'mix' });
+  assert.strictEqual(up.opts.style, 'mix');
+  assert.strictEqual(up.genVersion, P.GEN_VERSION);
+  assert.deepStrictEqual(up.weeks.slice(0, 2), old.weeks.slice(0, 2), 'minggu lampau tidak berubah');
+  const again = P.adaptPlan(up, 4, { startKm: 45 });
+  assert.strictEqual(again.opts.style, 'mix', 'review mingguan tidak mengembalikan gaya lama');
+});
