@@ -8,12 +8,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
+<meta name="theme-color" content="#f4f7ff">
+<script>
+  // terapkan tema tersimpan sebelum halaman digambar (tanpa kedip terang → gelap)
+  try { if (localStorage.getItem('wsr.theme') === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); document.querySelector('meta[name=theme-color]').setAttribute('content', '#070b1a'); } } catch (e) {}
+</script>
 </head>
 <body>
 <header class="top">
   <div class="top-inner">
     <div class="brand"><span class="brand-dot" aria-hidden="true"></span><span class="brand-name">Weekly Schedule Run</span></div>
+    <button type="button" class="theme-btn" id="theme-btn" aria-pressed="false" aria-label="Aktifkan mode gelap" title="Mode gelap / terang">
+      <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+    </button>
     <nav class="tabs" role="tablist" aria-label="Bagian">
       <button class="tab" role="tab" id="tab-today" data-view="today" aria-selected="true">Minggu ini</button>
       <button class="tab" role="tab" id="tab-history" data-view="history" aria-selected="false">Riwayat</button>
@@ -380,14 +389,14 @@
   <p class="disclaimer">Weekly Schedule Run adalah alat perencanaan pribadi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
 </main>
 
-<script src="js/science.js?v=6"></script>
-<script src="js/plan.js?v=6"></script>
-<script src="js/coach.js?v=6"></script>
-<script src="js/knowledge.js?v=6"></script>
-<script src="js/schedule.js?v=6"></script>
-<script src="js/history.js?v=6"></script>
-<script src="js/importers.js?v=6"></script>
-<script src="js/strava.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/science.js?v=7"></script>
+<script src="js/plan.js?v=7"></script>
+<script src="js/coach.js?v=7"></script>
+<script src="js/knowledge.js?v=7"></script>
+<script src="js/schedule.js?v=7"></script>
+<script src="js/history.js?v=7"></script>
+<script src="js/importers.js?v=7"></script>
+<script src="js/strava.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

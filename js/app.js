@@ -1234,6 +1234,24 @@
     if (runWeeklyReview(false)) { save('Minggu baru: program minggu ini sudah disesuaikan dengan latihan Anda minggu lalu.'); renderAll(); }
   }
 
+  // ---------- Tema terang / gelap ----------
+  function applyTheme(dark) {
+    var root = document.documentElement;
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    var b = $('theme-btn');
+    if (b) { b.setAttribute('aria-pressed', dark ? 'true' : 'false'); b.setAttribute('aria-label', dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'); }
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', dark ? '#070b1a' : '#f4f7ff');
+  }
+  function bindTheme() {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark');
+    $('theme-btn').addEventListener('click', function () {
+      var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+      applyTheme(dark);
+      try { localStorage.setItem('wsr.theme', dark ? 'dark' : 'light'); } catch (e) { /* abaikan */ }
+    });
+  }
+
   /**
    * Rencana yang dibuat generator versi lama diperbarui otomatis: minggu berjalan dan sesudahnya
    * disusun ulang dengan program campuran terbaru. Minggu yang sudah lewat, volume, review, dan
@@ -1284,6 +1302,7 @@
     });
 
     bindSchedule();
+    bindTheme();
     document.querySelectorAll('input[name="hist-p"]').forEach(function (x) { x.addEventListener('change', function () { histPeriod = Number(x.value); renderHistory(); }); });
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });

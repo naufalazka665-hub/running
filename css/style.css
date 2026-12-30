@@ -767,3 +767,103 @@ table thead th { font-family: var(--f-display); letter-spacing: 0.08em; }
 .ring-val small { font-size: 0.62rem; }
 .day.rich[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(59, 108, 255, 0.55), 0 10px 26px -10px rgba(59, 108, 255, 0.6); }
 .toast { background: linear-gradient(120deg, rgba(15, 27, 70, 0.92), rgba(59, 40, 140, 0.92)); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 16px 40px -14px rgba(59, 108, 255, 0.7); backdrop-filter: blur(10px); border-radius: 16px; }
+
+/* ---------- Tombol tema ---------- */
+.theme-btn { order: 3; flex: none; appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #3b4f8f; background: rgba(255, 255, 255, 0.6); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 #fff; transition: box-shadow .2s, transform .2s; }
+.theme-btn:hover { box-shadow: var(--glow); transform: rotate(-12deg); }
+.theme-btn .i-sun { display: none; }
+.tabs { order: 2; }
+@media (max-width: 600px) {
+  .theme-btn { order: 1; margin-left: auto; width: 36px; height: 36px; }
+  .brand { order: 0; }
+  .tabs { order: 2; }
+}
+
+/* =================================================================
+   MODE GELAP FUTURISTIK — neon di atas biru malam
+   ================================================================= */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070b1a; --surface: #0e1530; --surface-2: #131c3d;
+  --ink: #e7ecff; --muted: #96a3c8; --line: rgba(140, 160, 255, 0.16);
+  --track: #7c95ff; --track-ink: #ffffff; --track-soft: rgba(124, 149, 255, 0.14);
+  --easy: #34d399; --easy-soft: rgba(52, 211, 153, 0.13);
+  --mod: #fbbf24; --mod-soft: rgba(251, 191, 36, 0.13);
+  --hard: #fb7185; --hard-soft: rgba(251, 113, 133, 0.14);
+  --rest: #5a6590; --rest-soft: rgba(255, 255, 255, 0.04);
+  --glass: rgba(16, 24, 54, 0.62); --glass-strong: rgba(20, 28, 64, 0.86); --glass-line: rgba(255, 255, 255, 0.06);
+  --edge: rgba(140, 160, 255, 0.16);
+  --shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 14px 34px -16px rgba(0, 0, 0, 0.8);
+  --glow: 0 0 0 1px rgba(124, 149, 255, 0.35), 0 10px 30px -8px rgba(80, 110, 255, 0.55);
+}
+[data-theme="dark"] body {
+  background-color: #060a18;
+  background-image:
+    radial-gradient(60rem 40rem at -10% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(50rem 36rem at 110% 0%, rgba(139, 92, 246, 0.20), transparent 60%),
+    radial-gradient(60rem 40rem at 50% 120%, rgba(59, 108, 255, 0.18), transparent 60%),
+    radial-gradient(rgba(140, 160, 255, 0.11) 1px, transparent 1.2px);
+}
+[data-theme="dark"] .top { background: rgba(7, 11, 26, 0.62); }
+[data-theme="dark"] .brand-name { background: linear-gradient(90deg, #e7ecff, #9fb4ff); -webkit-background-clip: text; background-clip: text; }
+[data-theme="dark"] .week-head h2, [data-theme="dark"] .view-head h2 { background: linear-gradient(90deg, #f1f4ff, #a5b8ff 60%, #c4b5fd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="dark"] .tabs { background: rgba(255, 255, 255, 0.04); box-shadow: none; }
+[data-theme="dark"] .tab { color: #9aa6cc; }
+[data-theme="dark"] .tab:hover { color: #fff; background: rgba(124, 149, 255, 0.12); }
+[data-theme="dark"] .tab[aria-selected="true"] { color: #fff; box-shadow: 0 0 18px -2px rgba(80, 110, 255, 0.8); }
+[data-theme="dark"] .theme-btn { color: #fde68a; background: rgba(255, 255, 255, 0.05); box-shadow: none; }
+[data-theme="dark"] .theme-btn .i-sun { display: block; }
+[data-theme="dark"] .theme-btn .i-moon { display: none; }
+
+[data-theme="dark"] .panel, [data-theme="dark"] .stat, [data-theme="dark"] .detail, [data-theme="dark"] .wr,
+[data-theme="dark"] .shortcut, [data-theme="dark"] .fold, [data-theme="dark"] .tile, [data-theme="dark"] .weeks .wk,
+[data-theme="dark"] .topic, [data-theme="dark"] .insight { background: var(--glass); border-color: var(--edge); box-shadow: var(--shadow), inset 0 1px 0 var(--glass-line); }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background: rgba(255, 255, 255, 0.05); color: var(--ink); border-color: var(--edge); }
+[data-theme="dark"] option { background: #0e1530; color: var(--ink); }
+[data-theme="dark"] .weeks-out { background: rgba(255, 255, 255, 0.04); }
+[data-theme="dark"] .btn.ghost, [data-theme="dark"] .btn.danger, [data-theme="dark"] .nav-btn, [data-theme="dark"] .back-link { background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+[data-theme="dark"] .btn.ghost { color: #b9c6ff; border-color: rgba(124, 149, 255, 0.4); }
+[data-theme="dark"] .btn.danger { color: var(--hard); }
+[data-theme="dark"] .nav-btn { color: var(--ink); }
+[data-theme="dark"] .back-link { color: #b9c6ff; }
+[data-theme="dark"] .pill.grey { background: rgba(124, 149, 255, 0.14); color: #c3cdff; }
+[data-theme="dark"] th { background: rgba(255, 255, 255, 0.04); }
+[data-theme="dark"] td, [data-theme="dark"] th { border-color: var(--edge); }
+[data-theme="dark"] .seg span { background: rgba(255, 255, 255, 0.04); border-color: var(--edge); }
+[data-theme="dark"] .drop { background: rgba(255, 255, 255, 0.03); border-color: var(--edge); }
+
+/* cincin progres */
+[data-theme="dark"] .ring-bg { fill: rgba(255, 255, 255, 0.04); stroke: rgba(124, 149, 255, 0.18); }
+[data-theme="dark"] .ring-val { color: #f1f4ff; }
+[data-theme="dark"] .week-ring { filter: drop-shadow(0 0 14px rgba(80, 110, 255, 0.55)); }
+
+/* blok hari: kaca gelap dengan semburat neon */
+[data-theme="dark"] .day.rich { background: linear-gradient(160deg, rgba(30, 40, 84, 0.72), rgba(12, 18, 44, 0.66)); border-color: var(--edge); box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+[data-theme="dark"] .day.rich.E, [data-theme="dark"] .day.rich.L { background: linear-gradient(160deg, rgba(16, 185, 129, 0.20), rgba(12, 18, 44, 0.7)); }
+[data-theme="dark"] .day.rich.Q { background: linear-gradient(160deg, rgba(249, 115, 22, 0.22), rgba(12, 18, 44, 0.7)); }
+[data-theme="dark"] .day.rich.RACE { background: linear-gradient(160deg, rgba(244, 63, 94, 0.24), rgba(12, 18, 44, 0.7)); }
+[data-theme="dark"] .day.rich.strength { background: linear-gradient(160deg, rgba(139, 92, 246, 0.26), rgba(12, 18, 44, 0.7)); border-color: rgba(167, 139, 250, 0.3); }
+[data-theme="dark"] .day.rich.strength .t { color: #d4c5ff; }
+[data-theme="dark"] .day.rich.R:not(.strength) { background: rgba(255, 255, 255, 0.025); }
+[data-theme="dark"] .day.rich .k { color: #fff; }
+[data-theme="dark"] .day.rich.E::before, [data-theme="dark"] .day.rich.L::before { box-shadow: 0 0 12px rgba(34, 211, 238, 0.6); }
+[data-theme="dark"] .day.rich[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(124, 149, 255, 0.7), 0 0 26px -6px rgba(80, 110, 255, 0.8); }
+[data-theme="dark"] .day { background: var(--surface-2); border-color: var(--edge); }
+
+/* panel lain */
+[data-theme="dark"] .banner, [data-theme="dark"] .pre-start { background: linear-gradient(120deg, rgba(34, 211, 238, 0.10), rgba(139, 92, 246, 0.14)); border-color: rgba(124, 149, 255, 0.25); color: var(--ink); }
+[data-theme="dark"] .sc-log { background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(34, 211, 238, 0.2)); }
+[data-theme="dark"] .sc-lib { background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(139, 92, 246, 0.24)); }
+[data-theme="dark"] .wd { background: rgba(255, 255, 255, 0.04); border-color: var(--edge); }
+[data-theme="dark"] .wd.E, [data-theme="dark"] .wd.L { background: rgba(16, 185, 129, 0.18); }
+[data-theme="dark"] .wd.Q { background: rgba(249, 115, 22, 0.2); }
+[data-theme="dark"] .wd.RACE { background: rgba(244, 63, 94, 0.2); }
+[data-theme="dark"] .fit-bar { background: rgba(255, 255, 255, 0.05); }
+[data-theme="dark"] .recap { box-shadow: 0 0 0 1px rgba(124, 149, 255, 0.3), 0 20px 60px -20px rgba(80, 110, 255, 0.9); }
+[data-theme="dark"] .chart text { fill: #8c98bf; }
+[data-theme="dark"] .toast { background: linear-gradient(120deg, rgba(34, 50, 120, 0.95), rgba(76, 45, 160, 0.95)); }
+[data-theme="dark"] .save-state { color: var(--muted); }
+[data-theme="dark"] .disclaimer { color: #7c88ad; border-color: var(--edge); }
+[data-theme="dark"] a { color: #a5b8ff; }
+[data-theme="dark"] .tab[aria-selected="true"], [data-theme="dark"] .tab[aria-selected="true"]:hover { background: var(--grad); color: #fff; }
+.tab[aria-selected="true"]:hover { background: var(--grad); color: #fff; }
