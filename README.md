@@ -7,7 +7,7 @@ Website statis (HTML/CSS/JS murni, tanpa build dan tanpa server) untuk **merenca
 Situs disajikan GitHub Pages dari branch `gh-pages`. Setelah mengubah `main`, perbarui situs dengan `git push origin main:gh-pages`.
 
 **Saat merilis perubahan:**
-- Naikkan `?v=` pada tag CSS/JS di `index.html` supaya browser HP tidak memakai file lama dari cache.
+- Naikkan `?v=` pada tag CSS/JS **dan** `<meta name="app-version">` di `index.html`. Situs mengecek versi itu saat dibuka; bila HTML di browser masih versi lama, halaman dimuat ulang sekali otomatis.
 - Bila isi sesi atau generator berubah, naikkan juga `GEN_VERSION` di `js/plan.js`. Rencana tersimpan di browser pengguna lalu otomatis disusun ulang mulai minggu berjalan, sedangkan minggu lampau, volume, review, dan log tidak berubah.
 
 ## Fitur

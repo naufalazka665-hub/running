@@ -1361,6 +1361,23 @@
     return true;
   }
 
+  /**
+   * Halaman HTML bisa ter-cache di browser (GitHub Pages ±10 menit). Saat dibuka, cek versi terbaru
+   * di server tanpa cache; bila berbeda, muat ulang sekali (dijaga sessionStorage agar tidak berulang).
+   */
+  function checkForUpdate() {
+    var meta = document.querySelector('meta[name=app-version]');
+    if (!meta || !window.fetch || !/^https?:$/.test(location.protocol)) return;
+    var mine = meta.getAttribute('content');
+    fetch(location.pathname + '?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+      var m = /<meta name="app-version" content="([^"]+)"/.exec(html || '');
+      if (!m || m[1] === mine) return;
+      var key = 'wsr.reloadedFor';
+      try { if (sessionStorage.getItem(key) === m[1]) return; sessionStorage.setItem(key, m[1]); } catch (e) { return; }
+      location.reload();
+    }).catch(function () { /* offline: abaikan */ });
+  }
+
   function init() {
     state = load() || sampleState();
     var upgraded = upgradePlan();
@@ -1441,6 +1458,7 @@
 
     renderAll();
     renderSync();
+    checkForUpdate();
     if (upgraded) save('Program diperbarui ke versi terbaru: lebih variatif & ada speed tiap minggu. Minggu yang sudah lewat tidak diubah.');
     startup(hasCallback, stravaOn);
     renderLibrary([]);
