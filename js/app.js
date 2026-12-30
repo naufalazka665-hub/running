@@ -631,7 +631,7 @@
     if (unit === 'week') n = histPeriod ? Math.max(histPeriod, 8) : Math.max(2, Math.min(52, weeksAll));
     else {
       var span = (Number(TODAY.slice(0, 4)) - Number(rs[0].date.slice(0, 4))) * 12 + Number(TODAY.slice(5, 7)) - Number(rs[0].date.slice(5, 7)) + 1;
-      n = Math.max(3, Math.min(histPeriod === 4 ? 3 : histPeriod === 12 ? 4 : 24, span));
+      n = Math.max(3, Math.min(histPeriod && histPeriod <= 4 ? 3 : histPeriod === 12 ? 4 : 24, span));
     }
     var per = HI.periodBreakdown(state.logs, TODAY, unit, n);
     // jujur soal data: periode berjalan belum lengkap, dan pembanding yang dimulai sebelum data pertama tidak adil
@@ -711,7 +711,8 @@
 
     // 2) Ringkasan periode (vs periode sebelumnya)
     var mon = HI.mondayKey(TODAY);
-    var from = histPeriod ? S.dayKey(S.addDays(new Date(mon + 'T12:00:00'), -7 * (histPeriod - 1))) : null;
+    // 1 minggu = 7 hari terakhir (bergulir); 4/12 minggu = minggu kalender (Senin) terakhir
+    var from = histPeriod === 1 ? S.dayKey(S.addDays(new Date(TODAY + 'T12:00:00'), -6)) : histPeriod ? S.dayKey(S.addDays(new Date(mon + 'T12:00:00'), -7 * (histPeriod - 1))) : null;
     var st = HI.periodStats(state.logs, from, TODAY);
     var prev = histPeriod ? HI.periodStats(state.logs, S.dayKey(S.addDays(new Date(from + 'T12:00:00'), -7 * histPeriod)), S.dayKey(S.addDays(new Date(from + 'T12:00:00'), -1))) : null;
     // bandingkan hanya bila periode sebelumnya tercakup penuh oleh data (bukan awal sinkron)
@@ -727,7 +728,7 @@
       ['Lari', String(st.runs), P0 ? changeTag(st.runs, P0.runs) : ''],
       ['Waktu', fmtDur(st.sec), ''],
       ['Pace rata-rata', S.fmtPace(st.pace) + '/km', paceTag],
-      ['Rata-rata/minggu', num(st.perWeek) + ' km', ''],
+      histPeriod === 1 ? ['HR rata-rata', st.hr ? st.hr + ' bpm' : '–', ''] : ['Rata-rata/minggu', num(st.perWeek) + ' km', ''],
       ['Terpanjang', st.longest ? num(st.longest.km) + ' km' : '–', '']
     ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + ' ' + t[2] + '</b></div>'; }).join('');
 
@@ -737,8 +738,9 @@
 
     // 4) Performa terbaik
     var bests = HI.bestEfforts(state.logs, from);
-    $('hist-stats').title = P0 ? 'Persentase dibanding ' + histPeriod + ' minggu sebelumnya' : '';
-    $('hist-best-meta').textContent = histPeriod ? histPeriod + ' minggu terakhir' : 'semua waktu';
+    $('hist-stats').title = P0 ? (histPeriod === 1 ? 'Dibanding 7 hari sebelumnya' : 'Persentase dibanding ' + histPeriod + ' minggu sebelumnya') : '';
+    $('hist-period-cap').textContent = histPeriod === 1 ? '7 hari terakhir: ' + fmtDate(from) + ' – ' + fmtDate(TODAY) + (P0 ? ' · dibanding 7 hari sebelumnya' : '') : histPeriod ? histPeriod + ' minggu terakhir (sejak ' + fmtDate(from) + ')' + (P0 ? ' · dibanding ' + histPeriod + ' minggu sebelumnya' : '') : 'Semua data';
+    $('hist-best-meta').textContent = histPeriod === 1 ? '7 hari terakhir' : histPeriod ? histPeriod + ' minggu terakhir' : 'semua waktu';
     $('hist-best').innerHTML = '<thead><tr><th>Jarak</th><th class="num">Waktu ≈</th><th class="num">Pace</th>' + (vd ? '<th class="num">Prediksi VDOT</th>' : '') + '<th>Dari lari</th></tr></thead><tbody>' +
       bests.map(function (b) {
         if (b.sec === null) return '<tr><td><b>' + b.label + '</b></td><td class="num muted">–</td><td class="num muted">–</td>' + (vd ? '<td class="num">' + S.fmtTime(S.predictTime(vd, b.m)) + '</td>' : '') + '<td class="muted small">belum ada lari dengan jarak ini</td></tr>';
@@ -748,7 +750,7 @@
 
     // 5) Tren kebugaran (VDOT per bulan)
     var monthsSpan = (Number(TODAY.slice(0, 4)) - Number(rs[0].date.slice(0, 4))) * 12 + Number(TODAY.slice(5, 7)) - Number(rs[0].date.slice(5, 7)) + 1;
-    var tr = HI.fitnessTrend(state.logs, TODAY, Math.max(3, Math.min(histPeriod === 4 ? 3 : histPeriod === 12 ? 6 : 24, monthsSpan)));
+    var tr = HI.fitnessTrend(state.logs, TODAY, Math.max(3, Math.min(histPeriod && histPeriod <= 4 ? 3 : histPeriod === 12 ? 6 : 24, monthsSpan)));
     var vals = tr.filter(function (t) { return t.vdot; }).map(function (t) { return t.vdot; });
     if (!vals.length) $('hist-fitness').innerHTML = '<p class="muted">Belum ada lari ≥3 km.</p>';
     else {
@@ -761,14 +763,15 @@
     }
 
     // 6) Rekap per minggu (terbaru dulu)
-    var wk = (histPeriod ? HI.weekly(state.logs, TODAY, histPeriod) : all).slice().reverse();
+    // 1 minggu: tampilkan minggu ini & minggu lalu (7 hari terakhir bisa melintasi keduanya), minggu ini langsung terbuka
+    var wk = (histPeriod ? HI.weekly(state.logs, TODAY, histPeriod === 1 ? 2 : histPeriod) : all).slice().reverse();
     $('hist-weeks-meta').textContent = wk.length + ' minggu · klik untuk melihat setiap lari';
     $('hist-weeks').innerHTML = wk.map(function (w) {
       var pi = weekIdxOf(w.start);
       var pw = pi >= 0 ? state.plan.weeks[pi] : null;
       var planTxt = pw ? 'Rencana ' + num(pw.totalKm) + ' km · ' + Math.round(w.km / Math.max(1, pw.totalKm) * 100) + '%' : '';
       var cur = w.start === HI.mondayKey(TODAY);
-      return '<details class="wr' + (cur ? ' cur' : '') + '"><summary>' +
+      return '<details class="wr' + (cur ? ' cur' : '') + '"' + (cur && histPeriod === 1 ? ' open' : '') + '><summary>' +
         '<div class="wr-head"><b>' + fmtDate(w.start) + ' – ' + fmtDate(w.end) + '</b><span class="muted small">' + (cur ? 'minggu ini' : '') + (pw ? (cur ? ' · ' : '') + 'Minggu ' + pw.index + ' · ' + PHASE_LABEL[pw.phase] : '') + '</span></div>' +
         '<div class="wr-days">' + w.days.map(function (d, i) {
           return '<span class="wd ' + (d.type || 'none') + '" title="' + DAYS_LONG[(i + 1) % 7] + ' ' + fmtDate(d.date) + (d.km ? ': ' + num(d.km) + ' km' : '') + '"><i>' + P.DAY_NAMES[i] + '</i><b>' + (d.km ? Math.round(d.km) : '') + '</b></span>';

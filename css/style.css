@@ -887,3 +887,4 @@ table thead th { font-family: var(--f-display); letter-spacing: 0.08em; }
 [data-theme="dark"] #hist-unit input:not(:checked) + span, [data-theme="dark"] #hist-period input:not(:checked) + span { background: rgba(255, 255, 255, 0.04); }
 [data-theme="dark"] .perf-table tr.cur td { background: rgba(124, 149, 255, 0.1); }
 [data-theme="dark"] .mini-dist { background: rgba(255, 255, 255, 0.06); }
+.hist-cap { margin: 2px 0 -6px; }
