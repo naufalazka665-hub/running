@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 <meta name="theme-color" content="#f4f7ff">
 <script>
   // terapkan tema tersimpan sebelum halaman digambar (tanpa kedip terang → gelap)
@@ -130,21 +130,30 @@
     <div id="hist-body" class="hist">
       <article class="recap" id="hist-last"></article>
       <div class="stats stats-6" id="hist-stats"></div>
-      <div class="grid-2">
-        <div class="panel">
-          <div class="panel-head"><h3>Kilometer per minggu</h3><span class="hint" id="hist-chart-meta"></span></div>
-          <div class="chart-wrap" id="hist-chart"></div>
+      <div class="panel perf">
+        <div class="panel-head">
+          <h3>Performa per periode</h3>
+          <div class="seg" role="radiogroup" aria-label="Satuan periode" id="hist-unit">
+            <label><input type="radio" name="hist-u" value="week" checked><span>Mingguan</span></label>
+            <label><input type="radio" name="hist-u" value="month"><span>Bulanan</span></label>
+          </div>
         </div>
+        <div class="perf-cards" id="perf-cards"></div>
+        <div class="chart-wrap" id="perf-chart"></div>
+        <div class="table-wrap"><table id="perf-table" class="perf-table"></table></div>
+        <p class="hint">EF (efisiensi aerobik) = kecepatan (m/menit) ÷ HR pada easy run: naik berarti mesin aerobik membaik. Beban = menit × RPE. Intensitas dari RPE: rendah ≤4, sedang 5–6, tinggi ≥7.</p>
+      </div>
+      <div class="grid-2">
         <div class="panel">
           <div class="panel-head"><h3>Performa terbaik</h3><span class="hint" id="hist-best-meta"></span></div>
           <div class="table-wrap"><table id="hist-best"></table></div>
           <p class="hint">Dihitung dari pace rata-rata satu lari dengan jarak mendekati (97–125%). Split terbaik di dalam lari panjang bisa lebih cepat.</p>
         </div>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h3>Tren kebugaran</h3><span class="hint">VDOT tertinggi dari lari ≥3 km per bulan</span></div>
-        <div id="hist-fitness"></div>
-        <p class="hint">Lari latihan jarang usaha maksimal, jadi angka ini batas bawah kebugaran Anda. Yang penting arah trennya; lomba dan time trial memberi angka paling akurat.</p>
+        <div class="panel">
+          <div class="panel-head"><h3>Tren kebugaran</h3><span class="hint">VDOT tertinggi dari lari ≥3 km per bulan</span></div>
+          <div id="hist-fitness"></div>
+          <p class="hint">Lari latihan jarang usaha maksimal, jadi angka ini batas bawah kebugaran Anda. Yang penting arah trennya; lomba dan time trial memberi angka paling akurat.</p>
+        </div>
       </div>
       <div class="panel">
         <div class="panel-head">
@@ -389,14 +398,14 @@
   <p class="disclaimer">Weekly Schedule Run adalah alat perencanaan pribadi, bukan pengganti dokter, fisioterapis, atau pelatih bersertifikat. Konsultasikan dengan tenaga medis bila Anda punya kondisi jantung, cedera, atau gejala yang mengkhawatirkan.</p>
 </main>
 
-<script src="js/science.js?v=7"></script>
-<script src="js/plan.js?v=7"></script>
-<script src="js/coach.js?v=7"></script>
-<script src="js/knowledge.js?v=7"></script>
-<script src="js/schedule.js?v=7"></script>
-<script src="js/history.js?v=7"></script>
-<script src="js/importers.js?v=7"></script>
-<script src="js/strava.js?v=7"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/science.js?v=8"></script>
+<script src="js/plan.js?v=8"></script>
+<script src="js/coach.js?v=8"></script>
+<script src="js/knowledge.js?v=8"></script>
+<script src="js/schedule.js?v=8"></script>
+<script src="js/history.js?v=8"></script>
+<script src="js/importers.js?v=8"></script>
+<script src="js/strava.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>

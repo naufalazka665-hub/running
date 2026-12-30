@@ -867,3 +867,23 @@ table thead th { font-family: var(--f-display); letter-spacing: 0.08em; }
 [data-theme="dark"] a { color: #a5b8ff; }
 [data-theme="dark"] .tab[aria-selected="true"], [data-theme="dark"] .tab[aria-selected="true"]:hover { background: var(--grad); color: #fff; }
 .tab[aria-selected="true"]:hover { background: var(--grad); color: #fff; }
+
+/* ---------- Performa per periode ---------- */
+.perf { gap: 14px; }
+.perf-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.perf-cap { grid-column: 1 / -1; margin: 0; }
+.perf-cards .stat b { font-size: 1.05rem; }
+#hist-unit input:not(:checked) + span { background: var(--surface); }
+.perf-table { font-size: 0.86rem; min-width: 860px; }
+.perf-table td, .perf-table th { white-space: nowrap; padding: 9px 10px; }
+.perf-table tr.cur td { background: rgba(59, 108, 255, 0.06); }
+.perf-table tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--track); }
+.perf-table .chg { font-size: 0.68rem; }
+.dist-cell { display: flex; align-items: center; gap: 6px; }
+.mini-dist { display: inline-flex; width: 70px; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.mini-dist i { display: block; height: 100%; }
+@media (max-width: 900px) { .perf-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .perf-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-theme="dark"] #hist-unit input:not(:checked) + span, [data-theme="dark"] #hist-period input:not(:checked) + span { background: rgba(255, 255, 255, 0.04); }
+[data-theme="dark"] .perf-table tr.cur td { background: rgba(124, 149, 255, 0.1); }
+[data-theme="dark"] .mini-dist { background: rgba(255, 255, 255, 0.06); }

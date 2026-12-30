@@ -64,3 +64,28 @@ test('recap: bandingkan dengan lari sejenis 28 hari terakhir', () => {
   assert.equal(H.change(110, 100), 10);
   assert.equal(H.change(5, 0), null);
 });
+
+test('periodBreakdown mingguan: metrik lengkap & perubahan vs minggu sebelumnya', () => {
+  const w = H.periodBreakdown(logs, '2026-12-17', 'week', 3);
+  assert.deepStrictEqual(w.map(x => x.key), ['2026-11-30', '2026-12-07', '2026-12-14']);
+  assert.match(w[0].label, /30 Nov–6 Des/);
+  assert.strictEqual(w[0].km, 36);
+  assert.strictEqual(w[1].runs, 3);
+  assert.ok(w[1].hr >= 140 && w[1].hr <= 175);
+  assert.strictEqual(w[1].quality, 2);
+  assert.strictEqual(w[1].dist.easy + w[1].dist.mod + w[1].dist.hard, 100);
+  assert.strictEqual(w[1].best.date, '2026-12-09'); // pace terbaik dari lari ≥5 km
+  assert.ok(w[1].ef > 0, 'EF dari easy run ber-HR');
+  assert.strictEqual(w[1].kmChange, Math.round((41.4 - 36) / 36 * 100));
+  assert.strictEqual(w[0].kmChange, null);
+  assert.ok(w[2].load > 0);
+});
+
+test('periodBreakdown bulanan: kelompok per bulan kalender', () => {
+  const m = H.periodBreakdown(logs, '2026-12-28', 'month', 3);
+  assert.deepStrictEqual(m.map(x => x.label), ['Okt 2026', 'Nov 2026', 'Des 2026']);
+  assert.strictEqual(m[0].runs, 0);
+  assert.strictEqual(m[1].km, 10);
+  assert.strictEqual(m[2].runs, 7); // cross-training (X) tidak dihitung
+  assert.strictEqual(m[1].end, '2026-11-30');
+});

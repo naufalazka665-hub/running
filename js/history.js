@@ -156,7 +156,73 @@
     return Math.round((cur - prev) / prev * 100);
   }
 
-  var api = { secOf: secOf, isRun: isRun, runs: runs, mondayKey: mondayKey, periodStats: periodStats, weekly: weekly, bestEfforts: bestEfforts, fitnessTrend: fitnessTrend, recap: recap, change: change };
+  // ---------- Rincian performa per minggu / per bulan ----------
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function bucketKey(dateKey, unit) { return unit === 'month' ? dateKey.slice(0, 7) : mondayKey(dateKey); }
+
+  /** Statistik satu kumpulan lari. */
+  function groupStats(list) {
+    var km = 0, sec = 0, hrSec = 0, hrSum = 0, load = 0, tEasy = 0, tMod = 0, tHard = 0, quality = 0;
+    var efNum = 0, efDen = 0, longest = 0, best = null;
+    list.forEach(function (l) {
+      var s = secOf(l), k = Number(l.km), rpe = Number(l.rpe);
+      km += k; sec += s; load += s / 60 * (rpe || 0);
+      if (Number(l.hr) > 0) { hrSum += Number(l.hr) * s; hrSec += s; }
+      if (rpe >= 7) tHard += s; else if (rpe >= 5) tMod += s; else tEasy += s;
+      if (l.type === 'Q' || l.type === 'RACE' || rpe >= 7) quality++;
+      longest = Math.max(longest, k);
+      var pace = s / k;
+      if (k >= 5 && (!best || pace < best.pace)) best = { pace: pace, km: k, date: l.date, title: l.notes || '' };
+      // efisiensi aerobik (EF) = kecepatan (m/menit) / HR, hanya lari easy ber-HR
+      if (Number(l.hr) > 0 && (rpe <= 4 || l.type === 'E' || l.type === 'L') && l.type !== 'Q' && l.type !== 'RACE') {
+        efNum += (k * 1000) / (s / 60) / Number(l.hr) * s; efDen += s;
+      }
+    });
+    var t = tEasy + tMod + tHard;
+    return {
+      runs: list.length, km: round1(km), sec: Math.round(sec), pace: km > 0 ? sec / km : null,
+      hr: hrSec > 0 ? Math.round(hrSum / hrSec) : null, load: Math.round(load), quality: quality,
+      dist: t > 0 ? { easy: Math.round(tEasy / t * 100), mod: Math.round(tMod / t * 100), hard: Math.round(tHard / t * 100) } : null,
+      ef: efDen > 0 ? Math.round(efNum / efDen * 100) / 100 : null,
+      longest: round1(longest), best: best
+    };
+  }
+
+  /**
+   * Rincian performa per periode, periode terbaru terakhir.
+   * unit: 'week' (Senin–Minggu) atau 'month'. n: jumlah periode.
+   * Tiap periode memuat perubahan terhadap periode sebelumnya (kmChange %, paceDelta dtk/km, efDelta).
+   */
+  function periodBreakdown(logs, todayKey, unit, n) {
+    var rs = runs(logs), keys = [];
+    var t = new Date(todayKey + 'T12:00:00');
+    for (var i = n - 1; i >= 0; i--) {
+      if (unit === 'month') { var d = new Date(t.getFullYear(), t.getMonth() - i, 1, 12); keys.push(S.dayKey(d).slice(0, 7)); }
+      else keys.push(S.dayKey(S.addDays(new Date(mondayKey(todayKey) + 'T12:00:00'), -7 * i)));
+    }
+    var out = keys.map(function (k) {
+      var st = groupStats(rs.filter(function (l) { return bucketKey(l.date, unit) === k; }));
+      var label, start = unit === 'month' ? k + '-01' : k, end;
+      if (unit === 'month') {
+        var y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)) - 1;
+        end = S.dayKey(new Date(y, m + 1, 0, 12)); label = MONTHS[m] + ' ' + y;
+      } else {
+        end = S.dayKey(S.addDays(new Date(k + 'T12:00:00'), 6));
+        var a = new Date(k + 'T12:00:00'), b = new Date(end + 'T12:00:00');
+        label = a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + MONTHS[a.getMonth()]) + '–' + b.getDate() + ' ' + MONTHS[b.getMonth()];
+      }
+      return Object.assign({ key: k, label: label, start: start, end: end }, st);
+    });
+    out.forEach(function (p, j) {
+      var prev = out[j - 1];
+      p.kmChange = prev && prev.km > 0 ? Math.round((p.km - prev.km) / prev.km * 100) : null;
+      p.paceDelta = prev && prev.pace && p.pace ? Math.round(p.pace - prev.pace) : null;
+      p.efDelta = prev && prev.ef && p.ef ? Math.round((p.ef - prev.ef) * 100) / 100 : null;
+    });
+    return out;
+  }
+
+  var api = { periodBreakdown: periodBreakdown, groupStats: groupStats, secOf: secOf, isRun: isRun, runs: runs, mondayKey: mondayKey, periodStats: periodStats, weekly: weekly, bestEfforts: bestEfforts, fitnessTrend: fitnessTrend, recap: recap, change: change };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.History = api;
 })(typeof window !== 'undefined' ? window : this);

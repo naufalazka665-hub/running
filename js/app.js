@@ -541,7 +541,7 @@
   var TYPE_SHORT = { E: 'Easy', L: 'Long', Q: 'Kunci', RACE: 'Lomba' };
 
   function fmtDur(sec) { return SC.fmtDuration(Math.max(1, Math.round(sec / 60))); }
-  function signed(x, unit) { return (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x) + unit; }
+  function signed(x, unit) { return (x > 0 ? '+' : x < 0 ? '−' : '±') + String(Math.abs(x)).replace('.', ',') + unit; }
   function changeTag(cur, prev, invert) {
     var c = HI.change(cur, prev);
     if (c === null) return '';
@@ -582,6 +582,97 @@
     });
     svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(avg) + '" y2="' + y(avg) + '" stroke="var(--mod)" stroke-dasharray="5 4" stroke-width="1.5"/>';
     return { svg: svg + '</svg>', avg: avg };
+  }
+
+  var histUnit = 'week';
+
+  /** Grafik gabungan: batang km + garis pace (sumbu pace terbalik: makin tinggi = makin cepat). */
+  function perfChart(per) {
+    var W = 960, H = 260, pl = 38, pr = 50, pb = 28, pt = 14;
+    var maxKm = Math.max(10, Math.ceil(Math.max.apply(null, per.map(function (p) { return p.km; })) / 10) * 10);
+    var paces = per.filter(function (p) { return p.pace; }).map(function (p) { return p.pace; });
+    var pMin = paces.length ? Math.min.apply(null, paces) - 10 : 240, pMax = paces.length ? Math.max.apply(null, paces) + 10 : 420;
+    var bw = (W - pl - pr) / per.length;
+    var yk = function (v) { return pt + (H - pt - pb) * (1 - v / maxKm); };
+    var yp = function (v) { return pt + (H - pt - pb) * ((v - pMin) / (pMax - pMin)); };
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kilometer dan pace rata-rata per periode">' +
+      '<defs><linearGradient id="pbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb2ff"/><stop offset="1" stop-color="#c7d7ff"/></linearGradient>' +
+      '<linearGradient id="pbarCur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#3b6cff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>';
+    for (var g = 0; g <= 4; g++) {
+      var v = maxKm / 4 * g;
+      svg += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yk(v) + '" y2="' + yk(v) + '"/><text x="' + (pl - 6) + '" y="' + (yk(v) + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
+      var pv = pMin + (pMax - pMin) * (1 - g / 4);
+      svg += '<text x="' + (W - pr + 6) + '" y="' + (yp(pv) + 4) + '" fill="#f97316">' + S.fmtPace(pv) + '</text>';
+    }
+    var step = Math.ceil(per.length / 8), pts = [];
+    per.forEach(function (p, i) {
+      var pad = Math.min(6, bw * 0.15), x = pl + i * bw + pad, w = bw - 2 * pad, last = i === per.length - 1;
+      svg += '<rect x="' + x + '" y="' + yk(p.km) + '" width="' + w + '" height="' + (H - pb - yk(p.km)) + '" rx="4" fill="url(#' + (last ? 'pbarCur' : 'pbar') + ')"><title>' + p.label + ': ' + num(p.km) + ' km · ' + p.runs + ' lari' + (p.pace ? ' · ' + S.fmtPace(p.pace) + '/km' : '') + '</title></rect>';
+      if ((per.length - 1 - i) % step === 0) svg += '<text x="' + (x + w / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + p.label.replace(/ \d{4}$/, '') + '</text>';
+      if (p.pace) pts.push([x + w / 2, yp(p.pace)]);
+    });
+    if (pts.length > 1) svg += '<polyline fill="none" stroke="#f97316" stroke-width="2.2" stroke-linejoin="round" points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '"/>';
+    pts.forEach(function (q) { svg += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.2" fill="#f97316"/>'; });
+    return svg + '</svg>';
+  }
+
+  function deltaTag(v, unit, goodWhenNeg) {
+    if (v === null || v === undefined) return '';
+    var good = goodWhenNeg ? v < 0 : v > 0;
+    return ' <i class="chg ' + (v === 0 ? '' : good ? 'up' : 'down') + '">' + signed(v, unit) + '</i>';
+  }
+  function distBar(d) {
+    if (!d) return '<span class="muted">–</span>';
+    return '<span class="mini-dist" title="Rendah ' + d.easy + '% · sedang ' + d.mod + '% · tinggi ' + d.hard + '%"><i style="width:' + d.easy + '%;background:var(--easy)"></i><i style="width:' + d.mod + '%;background:var(--mod)"></i><i style="width:' + d.hard + '%;background:var(--hard)"></i></span><span class="small muted">' + d.easy + '%</span>';
+  }
+
+  function renderPerf(rs, weeksAll) {
+    var unit = histUnit, n;
+    if (unit === 'week') n = histPeriod ? Math.max(histPeriod, 8) : Math.max(2, Math.min(52, weeksAll));
+    else {
+      var span = (Number(TODAY.slice(0, 4)) - Number(rs[0].date.slice(0, 4))) * 12 + Number(TODAY.slice(5, 7)) - Number(rs[0].date.slice(5, 7)) + 1;
+      n = Math.max(3, Math.min(histPeriod === 4 ? 3 : histPeriod === 12 ? 4 : 24, span));
+    }
+    var per = HI.periodBreakdown(state.logs, TODAY, unit, n);
+    // jujur soal data: periode berjalan belum lengkap, dan pembanding yang dimulai sebelum data pertama tidak adil
+    var firstRun = rs[0].date;
+    // buang periode sebelum data pertama (minimal tersisa 2 periode)
+    while (per.length > 2 && per[0].end < firstRun) per.shift();
+    per.forEach(function (p, j) {
+      var prev = per[j - 1];
+      if (prev && prev.start < firstRun) { p.kmChange = null; p.paceDelta = null; p.efDelta = null; }
+    });
+    var running = per[per.length - 1];
+    running.partial = true; running.kmChange = null;
+    var cur = per.length > 1 ? per[per.length - 2] : running, word = unit === 'week' ? 'minggu' : 'bulan';
+    // kartu ringkas: periode terakhir yang sudah lengkap vs sebelumnya
+    $('perf-cards').innerHTML =
+      '<p class="label perf-cap">' + (unit === 'week' ? 'Minggu lalu' : 'Bulan lalu') + ' (' + cur.label + ') dibanding ' + word + ' sebelumnya</p>' +
+      [
+        ['Jarak', num(cur.km) + ' km', deltaTag(cur.kmChange, '%')],
+        ['Lari', String(cur.runs) + (cur.quality ? ' · ' + cur.quality + ' keras' : ''), ''],
+        ['Pace rata-rata', cur.pace ? S.fmtPace(cur.pace) + '/km' : '–', deltaTag(cur.paceDelta, ' dtk', true)],
+        ['HR rata-rata', cur.hr ? cur.hr + ' bpm' : '–', ''],
+        ['EF aerobik', cur.ef ? String(cur.ef).replace('.', ',') : '–', cur.efDelta !== null ? deltaTag(Math.round(cur.efDelta * 100) / 100, '') : ''],
+        ['Beban', cur.load ? cur.load + ' AU' : '–', '']
+      ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + t[2] + '</b></div>'; }).join('');
+    $('perf-chart').innerHTML = perfChart(per);
+    // tabel rinci, terbaru di atas
+    $('perf-table').innerHTML = '<thead><tr><th>' + (unit === 'week' ? 'Minggu' : 'Bulan') + '</th><th class="num">Km</th><th class="num">Lari</th><th class="num">Waktu</th><th class="num">Pace</th><th class="num">HR</th><th class="num">EF</th><th class="num">Beban</th><th>Intensitas</th><th class="num">Terpanjang</th><th>Pace terbaik ≥5 km</th></tr></thead><tbody>' +
+      per.slice().reverse().map(function (p, idx) {
+        if (!p.runs) return '<tr class="muted"><td>' + p.label + (p.partial ? ' <span class="small">berjalan</span>' : '') + '</td><td class="num">0</td><td colspan="9" class="small">' + (p.partial ? 'belum ada lari' : p.end < firstRun ? 'sebelum data tersinkron' : 'tidak ada lari') + '</td></tr>';
+        return '<tr' + (idx === 0 ? ' class="cur"' : '') + '><td><b>' + p.label + '</b>' + (p.partial ? ' <span class="muted small">berjalan</span>' : '') + '</td>' +
+          '<td class="num">' + num(p.km) + deltaTag(p.kmChange, '%') + '</td>' +
+          '<td class="num">' + p.runs + (p.quality ? ' <span class="muted small">(' + p.quality + ' keras)</span>' : '') + '</td>' +
+          '<td class="num">' + fmtDur(p.sec) + '</td>' +
+          '<td class="num">' + (p.pace ? S.fmtPace(p.pace) : '–') + deltaTag(p.paceDelta, ' dtk', true) + '</td>' +
+          '<td class="num">' + (p.hr || '–') + '</td>' +
+          '<td class="num">' + (p.ef ? String(p.ef).replace('.', ',') : '–') + '</td>' +
+          '<td class="num">' + (p.load || '–') + '</td>' +
+          '<td class="dist-cell">' + distBar(p.dist) + '</td>' +
+          '<td class="num">' + num(p.longest) + ' km</td>' +
+          '<td class="small">' + (p.best ? '<b class="num">' + S.fmtPace(p.best.pace) + '/km</b> · ' + fmtDate(p.best.date) + ' (' + num(p.best.km) + ' km)' : '–') + '</td></tr>';
+      }).join('') + '</tbody>';
   }
 
   function renderHistory() {
@@ -640,12 +731,9 @@
       ['Terpanjang', st.longest ? num(st.longest.km) + ' km' : '–', '']
     ].map(function (t) { return '<div class="stat"><span>' + t[0] + '</span><b>' + t[1] + ' ' + t[2] + '</b></div>'; }).join('');
 
-    // 3) Grafik km/minggu
+    // 3) Performa per periode (mingguan / bulanan)
     var all = HI.weekly(state.logs, TODAY);
-    var nChart = histPeriod ? Math.max(histPeriod, 8) : Math.min(all.length, 52);
-    var ch = histChart(HI.weekly(state.logs, TODAY, Math.max(2, nChart)));
-    $('hist-chart').innerHTML = ch.svg;
-    $('hist-chart-meta').textContent = 'garis putus: rata-rata ' + num(ch.avg) + ' km';
+    renderPerf(rs, all.length);
 
     // 4) Performa terbaik
     var bests = HI.bestEfforts(state.logs, from);
@@ -1303,6 +1391,7 @@
 
     bindSchedule();
     bindTheme();
+    document.querySelectorAll('input[name="hist-u"]').forEach(function (x) { x.addEventListener('change', function () { histUnit = x.value; renderHistory(); }); });
     document.querySelectorAll('input[name="hist-p"]').forEach(function (x) { x.addEventListener('change', function () { histPeriod = Number(x.value); renderHistory(); }); });
     $('plan-form').addEventListener('submit', onPlanSubmit);
     document.querySelectorAll('input[name="p-run"]').forEach(function (x) { x.addEventListener('change', function () { syncLongOptions(); }); });
