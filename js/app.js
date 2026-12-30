@@ -438,6 +438,18 @@
     return /^\d{2}:\d{2}$/.test(t || '') ? t : '05:30';
   }
 
+  /** Cincin progres: km terlaksana / km rencana minggu itu (minggu depan: 0%). */
+  function weekRing(view, planned) {
+    var done = view.days.reduce(function (a, d) { return a + ((d.status === 'done' || d.status === 'extra') && d.log ? Number(d.log.km) || 0 : 0); }, 0);
+    var target = planned.totalKm || 1;
+    var pct = Math.max(0, Math.min(1, done / target));
+    var R = 26, C = 2 * Math.PI * R;
+    return '<svg viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#3b6cff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>' +
+      '<circle cx="32" cy="32" r="' + R + '" class="ring-bg"/>' +
+      (pct > 0.005 ? '<circle cx="32" cy="32" r="' + R + '" class="ring-fg" stroke-dasharray="' + (C * pct).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 32 32)"/>' : '') + '</svg>' +
+      '<span class="ring-val">' + Math.round(pct * 100) + '<small>%</small></span>';
+  }
+
   function renderSchedule() {
     var has = !!(state.plan && state.plan.weeks.length);
     $('sch-empty').hidden = has;
@@ -445,6 +457,7 @@
     ['sch-prev', 'sch-now', 'sch-next'].forEach(function (id) { $(id).hidden = !has; });
     if (!has) {
       $('sch-range').textContent = '';
+      $('sch-ring').innerHTML = '';
       $('sch-title').textContent = 'Jadwal mingguan';
       $('sch-empty').innerHTML = '<div class="panel"><p>Belum ada rencana latihan. Susun rencana dulu; jadwal Senin–Minggu akan muncul di sini.</p><div><button type="button" class="btn sm" data-go="plan">Buat rencana</button></div></div>';
       return;
@@ -459,6 +472,7 @@
     $('sch-prev').disabled = wi <= 0;
     $('sch-next').disabled = wi >= n - 1;
     $('sch-now').disabled = wi === defaultSchedWi();
+    $('sch-ring').innerHTML = weekRing(w, state.plan.weeks[wi]);
 
     var sm = SC.summarize(w, paces);
     var comp = wi === cur ? C.compliance(state.plan, state.logs, new Date()) : null;
@@ -552,7 +566,9 @@
     var bw = (W - pl - pr) / weeks.length;
     var y = function (v) { return pt + (H - pt - pb) * (1 - v / max); };
     var avg = weeks.reduce(function (a, w) { return a + w.km; }, 0) / weeks.length;
-    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kilometer per minggu">';
+    var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kilometer per minggu">' +
+      '<defs><linearGradient id="hbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb2ff"/><stop offset="1" stop-color="#c7d7ff"/></linearGradient>' +
+      '<linearGradient id="hbarCur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#3b6cff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>';
     for (var g = 0; g <= 4; g++) {
       var v = max / 4 * g;
       svg += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (pl - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v) + '</text>';
@@ -561,7 +577,7 @@
     weeks.forEach(function (w, i) {
       var x = pl + i * bw + Math.min(6, bw * 0.15), bwi = bw - 2 * Math.min(6, bw * 0.15);
       var cur = i === weeks.length - 1;
-      svg += '<rect x="' + x + '" y="' + y(w.km) + '" width="' + bwi + '" height="' + (H - pb - y(w.km)) + '" rx="4" fill="' + (cur ? 'var(--track)' : '#9dbdf8') + '"><title>' + fmtDate(w.start) + ': ' + num(w.km) + ' km, ' + w.runs + ' lari</title></rect>';
+      svg += '<rect x="' + x + '" y="' + y(w.km) + '" width="' + bwi + '" height="' + (H - pb - y(w.km)) + '" rx="4" fill="' + (cur ? 'url(#hbarCur)' : 'url(#hbar)') + '"><title>' + fmtDate(w.start) + ': ' + num(w.km) + ' km, ' + w.runs + ' lari</title></rect>';
       if ((weeks.length - 1 - i) % step === 0) svg += '<text x="' + (x + bwi / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + fmtDate(w.start) + '</text>';
     });
     svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(avg) + '" y2="' + y(avg) + '" stroke="var(--mod)" stroke-dasharray="5 4" stroke-width="1.5"/>';
@@ -588,7 +604,8 @@
       cmp.push(rc.paceDiff === 0 ? 'Pace sama dengan rata-rata' : 'Pace <b>' + Math.abs(rc.paceDiff) + ' dtk/km ' + (rc.paceDiff < 0 ? 'lebih cepat' : 'lebih pelan') + '</b> dari rata-rata ' + rc.compared + ' lari sejenis 4 minggu terakhir (' + S.fmtPace(rc.basePace) + '/km)');
     }
     if (last.hr && rc.baseHr) cmp.push('HR ' + last.hr + ' vs rata-rata ' + rc.baseHr + ' bpm');
-    if (rc.vdot && vd) cmp.push('setara VDOT ' + num(rc.vdot) + (rc.vdot >= vd ? ' (≥ VDOT profil ' + num(vd) + ')' : ''));
+    // VDOT hanya bermakna untuk lari kencang/lomba, bukan easy run
+    if (rc.vdot && vd && (last.type === 'Q' || last.type === 'RACE' || rc.vdot >= vd - 2)) cmp.push('setara VDOT ' + num(rc.vdot) + (rc.vdot >= vd ? ' (≥ VDOT profil ' + num(vd) + ')' : ''));
     $('hist-last').innerHTML =
       '<div class="recap-head"><p class="label">Lari terakhir · ' + fmtDate(last.date, true) + '</p>' + (pl ? '<span class="pill ' + pl.cls + '">' + esc(pl.text) + '</span>' : '') + '</div>' +
       '<h3>' + esc(last.notes || TYPE_LABEL[last.type] || 'Lari') + '</h3>' +
